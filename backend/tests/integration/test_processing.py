@@ -2,6 +2,7 @@ from collections.abc import Callable, Iterator
 from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -9,7 +10,15 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.v1.documents import summarize
-from app.db.models import Document, DocumentPage, ProcessingJob, Workspace
+from app.db.models import (
+    Document,
+    DocumentChunk,
+    DocumentIndex,
+    DocumentPage,
+    PipelineConfig,
+    ProcessingJob,
+    Workspace,
+)
 from app.db.repositories.jobs import JobRepository
 from app.modules.documents import processor
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage
@@ -23,6 +32,7 @@ pytestmark = pytest.mark.integration
 
 LEASE = timedelta(minutes=2)
 MAX_ATTEMPTS = 3
+CONFIG = {"chunker": "test"}
 Sessions = sessionmaker[Session]
 
 
@@ -78,11 +88,16 @@ def add_job(sessions: Sessions, files: FilesystemStorage) -> Callable[[bytes], U
 
 @pytest.fixture
 def run(sessions: Sessions, files: FilesystemStorage) -> Callable[..., None]:
-    def _run(job_id: UUID, parser: DocumentParser | None = None) -> None:
+    def _run(
+        job_id: UUID,
+        parser: DocumentParser | None = None,
+        config: dict[str, Any] | None = None,
+    ) -> None:
         DocumentProcessor(
             sessions=sessions,
             storage=files,
             parser=parser or PdfiumParser(max_pages=10, ocr=TesseractOcr()),
+            config=config or CONFIG,
             lease=LEASE,
             max_attempts=MAX_ATTEMPTS,
         ).process(job_id)
@@ -100,6 +115,18 @@ def load(sessions: Sessions, job_id: UUID) -> tuple[ProcessingJob, Document, lis
             .order_by(DocumentPage.page_number)
         )
         return job, document, list(pages)
+
+
+def load_chunks(sessions: Sessions) -> list[tuple[dict[str, Any], int, str]]:
+    """(config, number, content) of every chunk, oldest configuration first."""
+    with sessions() as session:
+        rows = session.execute(
+            select(PipelineConfig.config, DocumentChunk.chunk_index, DocumentChunk.content)
+            .join(DocumentIndex, DocumentIndex.pipeline_config_id == PipelineConfig.id)
+            .join(DocumentChunk, DocumentChunk.document_index_id == DocumentIndex.id)
+            .order_by(PipelineConfig.created_at, DocumentChunk.chunk_index)
+        )
+        return [(row.config, row.chunk_index, row.content) for row in rows]
 
 
 def change_job(sessions: Sessions, job_id: UUID, **values: object) -> None:
@@ -216,6 +243,7 @@ def test_slow_worker_cannot_overwrite_the_newer_result(
     job, _, pages = load(sessions, job_id)
     assert (job.status, job.attempts) == ("succeeded", 2)
     assert [page.extracted_text for page in pages] == ["new"]
+    assert load_chunks(sessions) == [(CONFIG, 0, "new")]
 
 
 def test_document_deleted_while_processing(
@@ -270,3 +298,30 @@ def test_progress_is_visible_while_processing(
     _, document, _ = load(sessions, job_id)
     with sessions() as session:
         assert summarize([document], session)[0].progress is None
+
+
+def test_chunks_are_kept_per_configuration(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("x"))
+    other = {"chunker": "other"}
+
+    def process_again(text: str, config: dict[str, Any]) -> None:
+        change_job(sessions, job_id, status="queued")
+        run(job_id, HookParser(lambda: None, text=text), config)
+
+    process_again("first", CONFIG)
+    process_again("second", CONFIG)  # replaces the chunks of the same configuration
+    process_again("third", other)  # and leaves them alone for another one
+
+    assert load_chunks(sessions) == [(CONFIG, 0, "second"), (other, 0, "third")]
+
+
+def test_document_without_text_has_an_empty_index(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    run(add_job(text_pdf("")))
+
+    assert load_chunks(sessions) == []
+    with sessions() as session:
+        assert session.scalar(select(func.count()).select_from(DocumentIndex)) == 1

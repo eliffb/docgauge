@@ -5,7 +5,16 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import Document, DocumentPage, ProcessingJob, User, Workspace
+from app.db.models import (
+    Document,
+    DocumentChunk,
+    DocumentIndex,
+    DocumentPage,
+    ProcessingJob,
+    User,
+    Workspace,
+)
+from app.db.repositories.indexes import IndexRepository
 from tests.integration.conftest import build_document
 
 pytestmark = pytest.mark.integration
@@ -56,7 +65,7 @@ def test_only_one_unfinished_job_per_document_and_config(
         db.flush()
 
 
-def test_deleting_a_document_removes_its_pages_and_jobs(
+def test_deleting_a_document_removes_everything_made_from_it(
     db: Session, make_user: MakeUser, make_workspace: MakeWorkspace
 ) -> None:
     document = build_document(make_workspace(make_user()))
@@ -69,9 +78,15 @@ def test_deleting_a_document_removes_its_pages_and_jobs(
         ]
     )
     db.flush()
+    indexes = IndexRepository(db)
+    indexes.replace(
+        document_id=document.id,
+        pipeline_config_id=indexes.ensure_config(config_hash="c" * 64, config={}),
+        chunks=[{"content": "x", "heading_path": [], "page_start": 1, "page_end": 1}],
+    )
 
     db.delete(document)
     db.flush()
 
-    for model in (Document, DocumentPage, ProcessingJob):
+    for model in (Document, DocumentPage, ProcessingJob, DocumentIndex, DocumentChunk):
         assert db.scalar(select(func.count()).select_from(model)) == 0

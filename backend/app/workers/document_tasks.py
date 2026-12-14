@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.config import get_settings
 from app.db.session import get_session_factory
+from app.modules.documents.config import pipeline_config
 from app.modules.documents.parsers.docling import DoclingParser
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
@@ -20,6 +21,7 @@ def process_document(job_id: str) -> None:
         sessions=get_session_factory(),
         storage=get_storage(),
         parser=parser_class(max_pages=settings.max_pdf_pages, ocr=TesseractOcr()),
+        config=pipeline_config(),
         lease=timedelta(seconds=settings.job_lease_seconds),
         max_attempts=settings.job_max_attempts,
     ).process(UUID(job_id))

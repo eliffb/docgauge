@@ -48,6 +48,12 @@ def test_upload_to_page_texts(api: Api) -> None:
         ["Sayfa", "3"],
     ]
     assert api.request("GET", f"/documents/{document['id']}/file").content == content
+    chunks = sql(
+        "SELECT chunk_index, page_start, page_end FROM document_chunks c"  # noqa: S608 - id from our API
+        " JOIN document_indexes i ON i.id = c.document_index_id"
+        f" WHERE i.document_id = '{document['id']}'"
+    )
+    assert chunks == "0|1|3"
 
 
 def test_scanned_turkish_page_is_read_with_ocr(api: Api) -> None:

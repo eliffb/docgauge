@@ -307,8 +307,8 @@ CREATE INDEX ix_jobs_sweep ON processing_jobs (status, available_at);
 | M | Tablo | Önemli alan ve kısıtlar |
 |---|---|---|
 | M2 | `pipeline_configs` | `config_hash` UNIQUE, `config` JSONB |
-| M2 | `document_indexes` | `document_id`, `pipeline_config_id`, `status`; UNIQUE(ikisi) |
-| M2 | `document_chunks` | `document_index_id`, `chunk_index`, `content`, `heading_path`, `page_start`, `page_end`, `token_count`, `search_vector`; UNIQUE(`document_index_id`, `chunk_index`) |
+| M2 | `document_indexes` | `document_id`, `pipeline_config_id`; UNIQUE(ikisi). Durum alanı yok: job sonucuyla aynı transaction'da yazılır, satır varsa indeks tamdır |
+| M2 | `document_chunks` | `document_index_id`, `chunk_index`, `content`, `heading_path`, `page_start`, `page_end`, `search_vector` (Gün 17); UNIQUE(`document_index_id`, `chunk_index`) |
 | M2 | `chunk_embeddings_1024` | `chunk_id` PK, `embedding vector(1024)` |
 | M3 | `conversations`, `messages` | Mesajda `citations`, `usage`, `retrieval_trace`, `prompt_version` |
 | M3 | `model_configs` | `provider`, `model_name`, `params`, `secret_ref` (yalnızca ortam değişkeninin **adı**) |
@@ -369,7 +369,7 @@ pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te öl�
 
 | Adım | Başlangıç ayarı |
 |---|---|
-| Chunking | Başlık ve paragraf sınırlarına uyan, yaklaşık 400 token, 60 token örtüşme, tablo bölünmez |
+| Chunking | Başlıkta ve cümle sonunda bölünür. En fazla 1.300 karakter, 200 karakter örtüşme (`bge-m3` ile ölçüldü: yaklaşık 400 ve 60 token). Sığan tablo bölünmez, sığmayan tablo satır aralarından bölünür ve başlık satırı her parçada tekrarlanır |
 | Dense | `BAAI/bge-m3` (1024 boyut, Türkçe + İngilizce), cosine, ilk 30 |
 | Sparse | PostgreSQL full-text search, ilk 30 |
 | Birleştirme | Reciprocal Rank Fusion, `k = 60` |
@@ -511,10 +511,14 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 **Çıkış:** taranmış Türkçe bir PDF tarayıcıdan yüklenip metni okunabiliyor.
 
 ### M2: Retrieval (hafta 4-5)
-- `pipeline_configs`, `document_indexes`, chunk ve embedding tabloları
-- `inference` servisi, chunker, dense, sparse, RRF, rerank
-- Arama ekranı: her sonuçta hangi adımdan hangi skorla geldiği
-- **İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
+
+- [x] **Gün 15, Chunking:** `pipeline_configs`, `document_indexes`, `document_chunks` tabloları, chunker, worker'a bağlama
+- [ ] **Gün 16, Embedding:** `inference` servisi (`/embed`, `bge-m3`), `chunk_embeddings_1024`, worker'da embedding adımı
+- [ ] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /retrieval/search`
+- [ ] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
+- [ ] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
+- [ ] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
+- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, belgeler, `v0.2.0`
 
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.
 
@@ -645,4 +649,6 @@ Test yazıldı, CI yeşil, migration varsa iki yönde çalışıyor, yeni endpoi
 - Türkçe embedding: [Mecellem, arXiv 2601.16018](https://arxiv.org/pdf/2601.16018)
 - Veri seti: [MMLongBench-Doc](https://github.com/mayubo2333/MMLongBench-Doc)
 
-Eklemeden önce kontrol edilecekler: `bge-m3` ve `bge-reranker-v2-m3` model kartları (lisans, boyut), pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.
+Model lisansları (14 Aralık 2026): `bge-m3` MIT, `bge-reranker-v2-m3` Apache-2.0.
+
+Eklemeden önce kontrol edilecekler: iki modelin boyutu ve bellek ihtiyacı, pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.

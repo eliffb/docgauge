@@ -1,12 +1,16 @@
 import time
 from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
 import structlog
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.repositories.documents import DocumentRepository
+from app.db.repositories.indexes import IndexRepository
 from app.db.repositories.jobs import ClaimedJob, JobRepository
+from app.modules.documents.chunker import Chunk, chunk_pages
+from app.modules.documents.config import hash_config
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage, ParseError
 from app.modules.documents.service import Dispatch
 from app.storage import Storage
@@ -31,12 +35,14 @@ class DocumentProcessor:
         sessions: sessionmaker[Session],
         storage: Storage,
         parser: DocumentParser,
+        config: dict[str, Any],
         lease: timedelta,
         max_attempts: int,
     ) -> None:
         self._sessions = sessions
         self._storage = storage
         self._parser = parser
+        self._config = config
         self._lease = lease
         self._max_attempts = max_attempts
 
@@ -61,7 +67,8 @@ class DocumentProcessor:
                 if key is None:
                     raise LeaseLostError
                 pages = self._extract(job, key)
-                self._save(job, pages)
+                chunks = chunk_pages(pages)
+                self._save(job, pages, chunks)
             except LeaseLostError:
                 log.warning("job_lease_lost")
             except ParseError as exc:
@@ -74,6 +81,7 @@ class DocumentProcessor:
                 log.info(
                     "job_succeeded",
                     pages=len(pages),
+                    chunks=len(chunks),
                     ocr_pages=sum(page.extraction_method == "ocr" for page in pages),
                     empty_pages=sum(page.extraction_method == "none" for page in pages),
                     duration_ms=round((time.monotonic() - started) * 1000),
@@ -100,7 +108,7 @@ class DocumentProcessor:
             ):
                 raise LeaseLostError
 
-    def _save(self, job: ClaimedJob, pages: list[ParsedPage]) -> None:
+    def _save(self, job: ClaimedJob, pages: list[ParsedPage], chunks: list[Chunk]) -> None:
         """Result and job status in one transaction: both are visible, or neither."""
         with self._sessions.begin() as session:
             # First, because it locks the job row and proves that the job is still ours.
@@ -118,6 +126,22 @@ class DocumentProcessor:
                         "layout_data": page.layout,
                     }
                     for page in pages
+                ],
+            )
+            indexes = IndexRepository(session)
+            indexes.replace(
+                document_id=job.document_id,
+                pipeline_config_id=indexes.ensure_config(
+                    config_hash=hash_config(self._config), config=self._config
+                ),
+                chunks=[
+                    {
+                        "content": chunk.content,
+                        "heading_path": list(chunk.heading_path),
+                        "page_start": chunk.page_start,
+                        "page_end": chunk.page_end,
+                    }
+                    for chunk in chunks
                 ],
             )
             documents.set_status(job.document_id, "ready", page_count=len(pages))

@@ -18,5 +18,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 12: Belge görüntüleme](gun-12-belge-goruntuleme.md) | pdf.js, Web Worker, WebAssembly, code splitting, adreste durum |
 | [Gün 13: Docling](gun-13-docling.md) | Tablo çıkarma, strategy pattern, bağımlılık çakışması, imaj küçültme, graceful degradation |
 | [Gün 14: Tarayıcı testleri](gun-14-tarayici-testleri.md) | Playwright, test verisi, CI işleri, SemVer |
+| [Gün 15: Chunking](gun-15-chunking.md) | RAG, retrieval, chunk, token, tokenizer, örtüşme, regex, invariant, upsert |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.
