@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     redis_url: RedisDsn
     jwt_secret: SecretStr = Field(min_length=32)
 
+    # A token cannot be withdrawn before it expires, so do not make this long.
+    access_token_minutes: int = Field(default=8 * 60, gt=0)
+
     # Must be the same directory for the API and the worker.
     storage_dir: Path = Path(__file__).resolve().parents[2] / "storage"
     max_upload_bytes: int = Field(default=50 * 1024 * 1024, gt=0)

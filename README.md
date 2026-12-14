@@ -19,6 +19,7 @@ an answer comes from and to *measure* how good it is, for different models and r
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
   a running stack on every push.
+- Sign-in with argon2 password hashes and a limit on failed attempts.
 - Workspaces are isolated. A test reads the list of endpoints from the application and checks
   each one with another user's token.
 
@@ -55,7 +56,7 @@ docker compose up --build
 - API docs: http://127.0.0.1:8000/docs
 - Readiness: http://127.0.0.1:8000/api/v1/health/ready
 
-Create a development user, workspace and access token:
+Create a development account with a workspace. The command prints its password and a token:
 
 ```
 docker compose exec api python -m app.cli seed-dev
@@ -75,6 +76,7 @@ curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
 
 | Endpoint (under `/api/v1`) | |
 |---|---|
+| `POST /auth/login` | Email and password for an access token |
 | `POST /workspaces/{id}/documents` | Upload a PDF: `202`, or `200` if the workspace already has it |
 | `GET /workspaces/{id}/documents` | List, newest first; filter by `status` |
 | `GET /documents/{id}` | Details with the latest job |
@@ -83,6 +85,12 @@ curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
 | `POST /documents/{id}/process` | Try a failed document again |
 | `DELETE /documents/{id}` | Delete the document and its file |
 | `GET /jobs/{id}` | State, attempts and error of a job |
+
+Create an account with your own password (there is no public registration):
+
+```
+docker compose exec api python -m app.cli create-user you@example.com
+```
 
 ## Develop
 

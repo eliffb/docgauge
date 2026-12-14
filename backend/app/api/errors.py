@@ -15,6 +15,8 @@ from app.core import exceptions as errors
 log = structlog.get_logger()
 
 STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
+    errors.InvalidCredentialsError: 401,
+    errors.TooManyLoginsError: 429,
     errors.DocumentNotFoundError: 404,
     errors.JobNotFoundError: 404,
     errors.DocumentNotFailedError: 409,
@@ -52,7 +54,13 @@ def problem(
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(errors.DomainError)
     def _domain(_: Request, exc: errors.DomainError) -> JSONResponse:
-        return problem(STATUS_BY_ERROR.get(type(exc), 400), exc.message, code=exc.code)
+        headers = (
+            {"Retry-After": str(exc.retry_after)}
+            if isinstance(exc, errors.TooManyLoginsError)
+            else None
+        )
+        status = STATUS_BY_ERROR.get(type(exc), 400)
+        return problem(status, exc.message, code=exc.code, headers=headers)
 
     @app.exception_handler(HTTPException)
     def _http(_: Request, exc: HTTPException) -> JSONResponse:

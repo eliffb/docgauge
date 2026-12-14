@@ -9,6 +9,8 @@ from typing import Any
 import httpx2
 import pytest
 
+from app.cli import DEV_PASSWORD
+
 ROOT = Path(__file__).parents[2]
 COMPOSE = [
     "docker",
@@ -98,7 +100,11 @@ def api() -> Iterator[Api]:
     wait_until(_is_ready, seconds=60, what="the docgauge-e2e stack to be ready")
     seeded = compose("exec", "-T", "api", "python", "-m", "app.cli", "seed-dev")
     values = dict(line.split(":", 1) for line in seeded.splitlines())
-    headers = {"Authorization": f"Bearer {values['token'].strip()}"}
+    login = httpx2.post(
+        f"{API}/auth/login", json={"email": values["user"].strip(), "password": DEV_PASSWORD}
+    )
+    assert login.status_code == 200, login.text
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     with httpx2.Client(base_url=API, headers=headers, timeout=30) as client:
         yield Api(client, values["workspace"].strip())
 

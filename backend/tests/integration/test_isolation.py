@@ -20,7 +20,7 @@ from tests.pdfs import text_pdf
 
 pytestmark = pytest.mark.integration
 
-PUBLIC = {"/api/v1/health/live", "/api/v1/health/ready"}
+PUBLIC = {"/api/v1/health/live", "/api/v1/health/ready", "/api/v1/auth/login"}
 Endpoint = tuple[str, str]
 
 

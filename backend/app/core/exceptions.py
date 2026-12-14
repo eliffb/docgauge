@@ -9,6 +9,20 @@ class DomainError(Exception):
         super().__init__(self.message)
 
 
+class InvalidCredentialsError(DomainError):
+    code = "invalid_credentials"
+    message = "Email or password is wrong."
+
+
+class TooManyLoginsError(DomainError):
+    code = "too_many_logins"
+    message = "Too many failed logins. Try again later."
+
+    def __init__(self, *, retry_after: int) -> None:
+        super().__init__()
+        self.retry_after = retry_after
+
+
 class DocumentNotFoundError(DomainError):
     code = "document_not_found"
     message = "Document not found."

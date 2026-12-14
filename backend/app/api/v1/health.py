@@ -1,14 +1,12 @@
 from collections.abc import Callable
-from functools import lru_cache
 from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
-from redis import Redis
 from sqlalchemy import text
 
-from app.config import get_settings
+from app.core.redis import get_redis
 from app.db.session import get_engine
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -25,11 +23,6 @@ class LiveResponse(BaseModel):
 class ReadyResponse(BaseModel):
     status: CheckStatus
     checks: dict[str, CheckStatus]
-
-
-@lru_cache
-def get_redis() -> Redis:
-    return Redis.from_url(str(get_settings().redis_url), socket_connect_timeout=3, socket_timeout=3)
 
 
 def check_database() -> None:

@@ -408,7 +408,7 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `POST /documents/{id}/process` | Yalnızca `failed` belge; yeni job açar, değilse `409` |
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
-| M1 | `POST /auth/login` | Sprint 2 |
+| M1 | `POST /auth/login` | 8 saatlik token; 15 dakikada hesap başına 10, adres başına 100 hatalı denemeden sonra `429` |
 | M2 | `POST /retrieval/search` | Adım adım skorlarla |
 | M3 | `POST /chat`, `GET /conversations`, `GET /conversations/{id}` | Chat SSE |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
@@ -499,8 +499,8 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 ### M1 devamı: Sprint 2 ve 3 (hafta 2-3)
 
 - [x] **Gün 8, OCR:** Tesseract `tur+eng`, taranmış sayfa tespiti, süre ve piksel sınırı, uçtan uca test
-- [ ] **Gün 9, Giriş:** argon2 ile parola hash'i, `POST /auth/login`, deneme sınırı
-- [ ] **Gün 10, Arayüz temeli:** Next.js, OpenAPI şemasından üretilen TypeScript tipleri, giriş ekranı, CI
+- [x] **Gün 9, Giriş:** argon2 ile parola hash'i, `POST /auth/login`, deneme sınırı, `create-user` ve `set-password` komutları
+- [ ] **Gün 10, Arayüz temeli:** Next.js, token'ı httpOnly cookie'de tutma, gerçek istemci adresini API'ye güvenli iletme, OpenAPI şemasından üretilen TypeScript tipleri, giriş ekranı, CI
 - [ ] **Gün 11, Belgeler:** liste, sürükle bırak upload, durum takibi
 - [ ] **Gün 12, Görüntüleme:** PDF ve sayfa metni yan yana
 - [ ] **Gün 13, Docling:** ikinci parser, tablo ve başlık çıkarımı
@@ -614,6 +614,7 @@ Metrik fonksiyonları elle hesaplanmış örneklerle test edilir. Metrikteki hat
 | Belge içinden prompt injection | Belge metni ayrılmış bölümde veri olarak verilir, modele tool verilmez, çıktıdaki HTML render edilmez |
 | API anahtarı sızıntısı | Yalnızca ortam değişkeni, loglarda maskeleme, CI'da secret taraması |
 | SSRF | `base_url` yalnızca sunucu konfigürasyonundan, kullanıcıdan alınmaz |
+| Parola denemesi | argon2, Redis'te deneme sınırı, hesabın var olup olmadığını belli etmeyen tek tip hata |
 | Demo maliyeti | Kota, rate limit, sağlayıcıda harcama limiti |
 | Gizlilik | Hosted model seçilince belge parçalarının dışarı gittiği arayüzde yazılır; loglara belge metni yazılmaz |
 
