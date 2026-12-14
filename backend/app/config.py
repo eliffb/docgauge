@@ -22,12 +22,19 @@ class Settings(BaseSettings):
     redis_url: RedisDsn
     jwt_secret: SecretStr = Field(min_length=32)
 
+    # Shared with the web server, which passes on the address of the real client. Without it,
+    # every browser would share one address and one limit for failed logins.
+    proxy_secret: SecretStr | None = Field(default=None, min_length=32)
+
     # A token cannot be withdrawn before it expires, so do not make this long.
     access_token_minutes: int = Field(default=8 * 60, gt=0)
 
     # Must be the same directory for the API and the worker.
     storage_dir: Path = Path(__file__).resolve().parents[2] / "storage"
     max_upload_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+    # "docling" finds tables and headings, but is much slower and needs the larger image of
+    # docker-compose.docling.yml. Must be the same for the API and the worker.
+    parser: Literal["pdfium", "docling"] = "pdfium"
     max_pdf_pages: int = Field(default=500, gt=0)
 
     # A worker that stops renewing its lease for this long is considered dead.
@@ -37,10 +44,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def reject_public_secret_in_production(self) -> Self:
-        if self.environment == "production" and self.jwt_secret.get_secret_value().startswith(
-            DEV_SECRET_PREFIX
-        ):
-            raise ValueError("DOCGAUGE_JWT_SECRET still has the public development value")
+        if self.environment == "production":
+            for name, secret in (
+                ("DOCGAUGE_JWT_SECRET", self.jwt_secret),
+                ("DOCGAUGE_PROXY_SECRET", self.proxy_secret),
+            ):
+                if secret and secret.get_secret_value().startswith(DEV_SECRET_PREFIX):
+                    raise ValueError(f"{name} still has the public development value")
         return self
 
 

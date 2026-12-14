@@ -1,20 +1,23 @@
 from collections.abc import Iterator
 from contextlib import ExitStack
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentMembership, CurrentUser, DbSession
 from app.api.pagination import decode_cursor, encode_cursor
 from app.api.v1.jobs import JobDetail, JobSummary
 from app.config import get_settings
 from app.core.exceptions import DocumentNotFoundError
+from app.db.models import Document
 from app.db.repositories.documents import DocumentRepository
 from app.db.repositories.jobs import JobRepository
+from app.modules.documents.config import config_hash
 from app.modules.documents.service import Dispatch, DocumentService
 from app.storage import Storage, get_storage
 from app.workers.dispatch import dispatch_job
@@ -22,6 +25,12 @@ from app.workers.dispatch import dispatch_job
 router = APIRouter(tags=["documents"])
 
 DocumentStatus = Literal["uploaded", "processing", "ready", "failed"]
+ExtractionMethod = Literal["native", "ocr", "none"]
+
+
+class Progress(BaseModel):
+    pages_done: int
+    pages_total: int
 
 
 class DocumentSummary(BaseModel):
@@ -35,10 +44,13 @@ class DocumentSummary(BaseModel):
     status: DocumentStatus
     created_at: datetime
     updated_at: datetime
+    progress: Progress | None = None  # only while a worker is reading the document
 
 
 class DocumentDetail(DocumentSummary):
     latest_job: JobSummary | None
+    # Ready, but made with older settings. POST /process brings it up to date.
+    outdated: bool
 
 
 class UploadResponse(BaseModel):
@@ -52,17 +64,29 @@ class DocumentList(BaseModel):
 
 
 class Page(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     page_number: int
     extracted_text: str
-    extraction_method: Literal["native", "ocr", "none"]
+    format: Literal["text", "markdown"]
+    extraction_method: ExtractionMethod
     char_count: int
 
 
 class PageList(BaseModel):
     items: list[Page]
     next_page: int | None
+
+
+def summarize(documents: list[Document], db: Session) -> list[DocumentSummary]:
+    """Adds the progress with one query for the whole list."""
+    running = JobRepository(db).running_for_documents([document.id for document in documents])
+    result = []
+    for document in documents:
+        summary = DocumentSummary.model_validate(document)
+        job = running.get(document.id)
+        if job is not None and job.pages_total is not None:
+            summary.progress = Progress(pages_done=job.pages_done, pages_total=job.pages_total)
+        result.append(summary)
+    return result
 
 
 def get_dispatch() -> Dispatch:
@@ -128,7 +152,7 @@ def list_documents(
     items = rows[:limit]
     has_more = len(rows) > limit
     return DocumentList(
-        items=[DocumentSummary.model_validate(row) for row in items],
+        items=summarize(items, db),
         next_cursor=encode_cursor(items[-1].created_at, items[-1].id) if has_more else None,
     )
 
@@ -141,8 +165,11 @@ def get_document(document_id: UUID, user: CurrentUser, db: DbSession) -> Documen
         raise DocumentNotFoundError
     job = JobRepository(db).latest_for_document(document.id)
     return DocumentDetail(
-        **DocumentSummary.model_validate(document).model_dump(),
+        **summarize([document], db)[0].model_dump(),
         latest_job=JobSummary.model_validate(job) if job else None,
+        outdated=document.status == "ready"
+        and job is not None
+        and job.config_hash != config_hash(),
     )
 
 
@@ -154,13 +181,22 @@ def list_pages(
     from_page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PageList:
-    """Page texts in order. Empty until the document is ready."""
+    """Page texts in order. Empty until the document has been processed once."""
     documents = DocumentRepository(db)
     if documents.get_for_user(document_id=document_id, user_id=user.id) is None:
         raise DocumentNotFoundError
     rows = documents.list_pages(document_id, from_page=from_page, limit=limit + 1)
     return PageList(
-        items=[Page.model_validate(row) for row in rows[:limit]],
+        items=[
+            Page(
+                page_number=row.page_number,
+                extracted_text=row.extracted_text,
+                format=row.layout_data.get("format", "text"),
+                extraction_method=cast(ExtractionMethod, row.extraction_method),
+                char_count=row.char_count,
+            )
+            for row in rows[:limit]
+        ],
         next_page=rows[limit].page_number if len(rows) > limit else None,
     )
 
@@ -193,7 +229,7 @@ def get_file(
 
 @router.post("/documents/{document_id}/process", status_code=202)
 def process_document(document_id: UUID, user: CurrentUser, service: Service) -> JobDetail:
-    """Try a failed document again. 409 if it did not fail."""
+    """Process a failed or outdated document again. 409 if there is nothing to do."""
     return JobDetail.model_validate(service.reprocess(document_id=document_id, user_id=user.id))
 
 

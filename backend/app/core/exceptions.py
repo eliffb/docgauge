@@ -33,9 +33,9 @@ class JobNotFoundError(DomainError):
     message = "Job not found."
 
 
-class DocumentNotFailedError(DomainError):
-    code = "document_not_failed"
-    message = "Only a document whose processing failed can be processed again."
+class NothingToProcessError(DomainError):
+    code = "nothing_to_process"
+    message = "The document is being processed, or is ready and made with the current settings."
 
 
 class FileTooLargeError(DomainError):

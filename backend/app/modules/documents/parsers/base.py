@@ -1,7 +1,7 @@
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 
 @dataclass(frozen=True)
@@ -9,6 +9,7 @@ class ParsedPage:
     page_number: int
     text: str
     from_ocr: bool = False
+    layout: dict[str, Any] = field(default_factory=dict)  # JSON; what the parser knows beyond text
 
     @property
     def extraction_method(self) -> Literal["native", "ocr", "none"]:
@@ -30,5 +31,9 @@ class ParseError(Exception):
 class DocumentParser(Protocol):
     name: str
     version: str  # raise it whenever the output changes for the same input
+
+    def count_pages(self, path: Path) -> int:
+        """Raises ParseError if the document cannot be processed at all."""
+        ...
 
     def parse(self, path: Path) -> Iterator[ParsedPage]: ...

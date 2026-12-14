@@ -1,7 +1,9 @@
+import secrets
+from ipaddress import ip_address
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -43,6 +45,28 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_client_address(
+    request: Request,
+    secret: Annotated[str | None, Header(alias="X-Proxy-Secret", include_in_schema=False)] = None,
+    address: Annotated[
+        str | None, Header(alias="X-Client-Address", include_in_schema=False)
+    ] = None,
+) -> str:
+    """The address of the caller. Only our own web server may name a different one."""
+    expected = get_settings().proxy_secret
+    if (
+        address
+        and secret
+        and expected
+        and secrets.compare_digest(secret.encode(), expected.get_secret_value().encode())
+    ):
+        try:
+            return str(ip_address(address))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
 
 
 def require_workspace_member(

@@ -1,9 +1,12 @@
 """Account commands. Run from backend/: uv run python -m app.cli --help"""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
+from fastapi import FastAPI
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -84,6 +87,18 @@ def _stop(message: str) -> NoReturn:
 def _check_password(password: str) -> None:
     if not MIN_LENGTH <= len(password) <= MAX_LENGTH:
         _stop(f"The password must have {MIN_LENGTH} to {MAX_LENGTH} characters.")
+
+
+@cli.command()
+def export_openapi(target: Path) -> None:
+    """Write the API schema, from which the web app generates its types."""
+    from app.main import create_app  # only this command needs the whole API
+
+    target.write_text(openapi_text(create_app()), encoding="utf-8", newline="\n")
+
+
+def openapi_text(app: FastAPI) -> str:
+    return json.dumps(app.openapi(), indent=2, ensure_ascii=False) + "\n"
 
 
 @cli.command()

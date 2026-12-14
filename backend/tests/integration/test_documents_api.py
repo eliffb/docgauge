@@ -303,7 +303,7 @@ def test_failed_document_can_be_processed_again_only_once(
         uploaded = upload(client, user, workspace.id, text_pdf("Hello")).json()
         url = f"/api/v1/documents/{uploaded['document']['id']}"
         too_early = client.post(f"{url}/process", headers=headers)
-        assert (too_early.status_code, too_early.json()["code"]) == (409, "document_not_failed")
+        assert (too_early.status_code, too_early.json()["code"]) == (409, "nothing_to_process")
 
         with sessions.begin() as session:
             session.execute(update(ProcessingJob).values(status="failed"))
@@ -319,3 +319,32 @@ def test_failed_document_can_be_processed_again_only_once(
         detail = client.get(url, headers=headers).json()
         assert (detail["status"], detail["latest_job"]["id"]) == ("uploaded", job["id"])
         assert client.get(f"/api/v1/jobs/{job['id']}", headers=headers).json()["id"] == job["id"]
+
+
+def test_outdated_document_can_be_processed_again(
+    app: FastAPI,
+    sessions: sessionmaker[Session],
+    storage: FilesystemStorage,
+    dispatched: list[UUID],
+) -> None:
+    user, workspace = add_account(sessions)
+    headers = auth_header(user)
+
+    def finish_job(**values: str) -> None:
+        with sessions.begin() as session:
+            session.execute(
+                update(ProcessingJob).values(status="succeeded", completed_at=func.now(), **values)
+            )
+            session.execute(update(Document).values(status="ready"))
+
+    with TestClient(app) as client:
+        uploaded = upload(client, user, workspace.id, text_pdf("Hello")).json()
+        url = f"/api/v1/documents/{uploaded['document']['id']}"
+        finish_job()
+        assert client.get(url, headers=headers).json()["outdated"] is False
+        assert client.post(f"{url}/process", headers=headers).status_code == 409
+
+        finish_job(config_hash="0" * 64)  # made with other settings
+        assert client.get(url, headers=headers).json()["outdated"] is True
+        assert client.post(f"{url}/process", headers=headers).status_code == 202
+        assert client.post(f"{url}/process", headers=headers).status_code == 409

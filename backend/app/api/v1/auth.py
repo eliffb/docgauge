@@ -1,10 +1,10 @@
 from datetime import timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, SecretStr
 
-from app.api.deps import DbSession
+from app.api.deps import DbSession, get_client_address
 from app.config import get_settings
 from app.core.redis import get_redis
 from app.core.security import create_access_token
@@ -33,7 +33,7 @@ def get_login_throttle() -> LoginThrottle:
 @router.post("/login")
 def login(
     body: LoginRequest,
-    request: Request,
+    address: Annotated[str, Depends(get_client_address)],
     db: DbSession,
     throttle: Annotated[LoginThrottle, Depends(get_login_throttle)],
 ) -> TokenResponse:
@@ -41,7 +41,7 @@ def login(
     user = AuthService(session=db, throttle=throttle).login(
         email=body.email,
         password=body.password.get_secret_value(),
-        address=request.client.host if request.client else "unknown",
+        address=address,
     )
     settings = get_settings()
     ttl = timedelta(minutes=settings.access_token_minutes)

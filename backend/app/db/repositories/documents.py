@@ -6,7 +6,7 @@ from sqlalchemy import and_, delete, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Document, DocumentPage, WorkspaceMember
+from app.db.models import Document, DocumentPage, ProcessingJob, WorkspaceMember
 
 
 class DocumentRepository:
@@ -82,13 +82,30 @@ class DocumentRepository:
             )
         )
 
-    def reset_failed(self, document_id: UUID) -> bool:
-        """failed -> uploaded. Of several simultaneous calls only one gets True."""
+    def restart(self, document_id: UUID, *, config_hash: str) -> bool:
+        """Back to "uploaded" if it failed, or if its pages were made with other settings.
+
+        Of several simultaneous calls only one gets True.
+        """
+        made_with = (
+            select(ProcessingJob.config_hash)
+            .where(ProcessingJob.document_id == document_id, ProcessingJob.status == "succeeded")
+            .order_by(ProcessingJob.completed_at.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
         updated = self._session.scalar(
             update(Document)
-            .where(Document.id == document_id, Document.status == "failed")
+            .where(
+                Document.id == document_id,
+                or_(
+                    Document.status == "failed",
+                    and_(Document.status == "ready", made_with != config_hash),
+                ),
+            )
             .values(status="uploaded")
             .returning(Document.id)
+            .execution_options(synchronize_session=False)
         )
         return updated is not None
 

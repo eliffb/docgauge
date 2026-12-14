@@ -8,11 +8,13 @@ from argon2 import PasswordHasher
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from pydantic import SecretStr
 from sqlalchemy.orm import Session, sessionmaker
 from typer.testing import CliRunner
 
 from app.api.v1.auth import get_login_throttle
 from app.cli import cli
+from app.config import get_settings
 from app.core.redis import connect, get_redis
 from app.db.models import User
 from app.modules.auth import passwords
@@ -154,3 +156,23 @@ def test_accounts_from_the_command_line(
     assert run("set-password", "new@example.com", password=changed) == 0
     assert login(client, "new@example.com").status_code == 401
     assert login(client, "new@example.com", changed).status_code == 200
+
+
+def test_client_address_is_only_taken_from_our_web_server(
+    client: TestClient, throttle: LoginThrottle, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = "s" * 32
+    monkeypatch.setattr(get_settings(), "proxy_secret", SecretStr(secret))
+    seen: list[str] = []
+    monkeypatch.setattr(throttle, "start_attempt", lambda _, address: seen.append(address))
+
+    for headers in (
+        {"X-Client-Address": "203.0.113.7", "X-Proxy-Secret": secret},
+        {"X-Client-Address": "203.0.113.7", "X-Proxy-Secret": "wrong"},
+        {"X-Client-Address": "203.0.113.7"},
+        {"X-Client-Address": "not an address", "X-Proxy-Secret": secret},
+    ):
+        body = {"email": "a@example.com", "password": "x"}
+        client.post("/api/v1/auth/login", json=body, headers=headers)
+
+    assert seen == ["203.0.113.7", "testclient", "testclient", "testclient"]

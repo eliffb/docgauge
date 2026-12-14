@@ -17,6 +17,7 @@ RETRY_BASE_DELAY = timedelta(seconds=30)
 # A message older than this is assumed lost. Sending it twice is harmless.
 RESEND_AFTER = timedelta(minutes=10)
 SWEEP_LIMIT = 500
+PROGRESS_INTERVAL_SECONDS = 1.0
 
 
 class LeaseLostError(Exception):
@@ -80,17 +81,24 @@ class DocumentProcessor:
 
     def _extract(self, job: ClaimedJob, key: str) -> list[ParsedPage]:
         pages: list[ParsedPage] = []
-        renew_every = self._lease.total_seconds() / 3
-        renewed_at = time.monotonic()
+        report_every = min(PROGRESS_INTERVAL_SECONDS, self._lease.total_seconds() / 3)
         with self._storage.local_path(key) as path:
+            total = self._parser.count_pages(path)
+            self._report(job, done=0, total=total)
+            reported_at = time.monotonic()
             for page in self._parser.parse(path):
                 pages.append(page)
-                if time.monotonic() - renewed_at >= renew_every:
-                    with self._sessions.begin() as session:
-                        if not JobRepository(session).renew(job, lease=self._lease):
-                            raise LeaseLostError
-                    renewed_at = time.monotonic()
+                if time.monotonic() - reported_at >= report_every:
+                    self._report(job, done=len(pages), total=total)
+                    reported_at = time.monotonic()
         return pages
+
+    def _report(self, job: ClaimedJob, *, done: int, total: int) -> None:
+        with self._sessions.begin() as session:
+            if not JobRepository(session).renew(
+                job, lease=self._lease, pages_done=done, pages_total=total
+            ):
+                raise LeaseLostError
 
     def _save(self, job: ClaimedJob, pages: list[ParsedPage]) -> None:
         """Result and job status in one transaction: both are visible, or neither."""
@@ -107,6 +115,7 @@ class DocumentProcessor:
                         "extracted_text": page.text,
                         "extraction_method": page.extraction_method,
                         "char_count": len(page.text),
+                        "layout_data": page.layout,
                     }
                     for page in pages
                 ],

@@ -56,6 +56,15 @@ class JobRepository:
             .limit(1)
         )
 
+    def running_for_documents(self, document_ids: list[UUID]) -> dict[UUID, ProcessingJob]:
+        """Call only with documents that the user may see."""
+        jobs = self._session.scalars(
+            select(ProcessingJob).where(
+                ProcessingJob.document_id.in_(document_ids), ProcessingJob.status == "running"
+            )
+        )
+        return {job.document_id: job for job in jobs}
+
     def mark_dispatched(self, job_id: UUID) -> None:
         self._session.execute(
             update(ProcessingJob).where(ProcessingJob.id == job_id).values(dispatched_at=func.now())
@@ -73,6 +82,8 @@ class JobRepository:
             .values(
                 status="running",
                 stage="extracting",
+                pages_done=0,
+                pages_total=None,
                 attempts=ProcessingJob.attempts + 1,
                 started_at=func.coalesce(ProcessingJob.started_at, func.now()),
                 lease_expires_at=func.now() + lease,
@@ -95,8 +106,16 @@ class JobRepository:
         )
         return updated is not None
 
-    def renew(self, job: ClaimedJob, *, lease: timedelta) -> bool:
-        return self._update_claimed(job, lease_expires_at=func.now() + lease)
+    def renew(
+        self, job: ClaimedJob, *, lease: timedelta, pages_done: int, pages_total: int
+    ) -> bool:
+        """Report progress, which also proves that the worker is alive."""
+        return self._update_claimed(
+            job,
+            lease_expires_at=func.now() + lease,
+            pages_done=pages_done,
+            pages_total=pages_total,
+        )
 
     def succeed(self, job: ClaimedJob) -> bool:
         return self._update_claimed(

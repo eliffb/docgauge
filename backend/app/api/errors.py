@@ -19,7 +19,7 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.TooManyLoginsError: 429,
     errors.DocumentNotFoundError: 404,
     errors.JobNotFoundError: 404,
-    errors.DocumentNotFailedError: 409,
+    errors.NothingToProcessError: 409,
     errors.FileTooLargeError: 413,
     errors.NotAPdfError: 415,
     errors.InvalidCursorError: 400,

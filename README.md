@@ -5,9 +5,11 @@ Evidence-grounded document question answering and systematic AI model evaluation
 Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
-> **Status:** early development. The ingestion pipeline below works and is tested end to end.
-> Search, question answering, evaluation and the UI are planned; see the
+> **Status:** v0.1. Documents can be uploaded, processed and read in the browser. Search, question
+> answering and evaluation are planned; see the
 > [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
+
+![A scanned Turkish page next to the text that OCR found](docs/images/document.png)
 
 ## What works today
 
@@ -15,6 +17,10 @@ an answer comes from and to *measure* how good it is, for different models and r
   twice at the same moment).
 - Background extraction of page texts. Scanned pages are read with Tesseract OCR in Turkish and
   English; each page says whether its text is native or from OCR.
+- Optional [Docling](https://github.com/docling-project/docling) parser that turns tables and
+  headings into Markdown.
+- Web app: upload by drag and drop, follow the progress page by page, compare each page with
+  its text. Tables are shown as tables.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -27,7 +33,8 @@ an answer comes from and to *measure* how good it is, for different models and r
 
 ```mermaid
 flowchart LR
-    client([Client]) -->|HTTP + JWT| api[API<br>FastAPI]
+    browser([Browser]) -->|session cookie| web[Web<br>Next.js]
+    web -->|HTTP + JWT| api[API<br>FastAPI]
     api -->|documents, jobs| db[(PostgreSQL<br>source of truth)]
     api -->|original PDF| files[(File storage)]
     api -.->|job id| redis[(Redis<br>queue)]
@@ -44,6 +51,8 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 2: Jobs live in PostgreSQL, not in the queue](docs/adr/0002-jobs-in-postgresql.md)
 - [ADR 3: pypdfium2 for PDF text](docs/adr/0003-pypdfium2.md)
 - [ADR 4: Tesseract for scanned pages](docs/adr/0004-tesseract-ocr.md)
+- [ADR 5: The browser talks only to the web server](docs/adr/0005-backend-for-frontend.md)
+- [ADR 6: Docling as an optional second parser](docs/adr/0006-docling-optional.md)
 
 ## Run it
 
@@ -53,10 +62,12 @@ Requires Docker.
 docker compose up --build
 ```
 
+- Web app: http://127.0.0.1:3000
 - API docs: http://127.0.0.1:8000/docs
 - Readiness: http://127.0.0.1:8000/api/v1/health/ready
 
-Create a development account with a workspace. The command prints its password and a token:
+Create a development account with a workspace. The command prints the email and
+password for the web app, and a token for the API:
 
 ```
 docker compose exec api python -m app.cli seed-dev
@@ -82,7 +93,7 @@ curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
 | `GET /documents/{id}` | Details with the latest job |
 | `GET /documents/{id}/pages` | Page texts |
 | `GET /documents/{id}/file` | Original PDF, with `Range` support |
-| `POST /documents/{id}/process` | Try a failed document again |
+| `POST /documents/{id}/process` | Process a failed document again, or one made with older settings |
 | `DELETE /documents/{id}` | Delete the document and its file |
 | `GET /jobs/{id}` | State, attempts and error of a job |
 
@@ -92,9 +103,15 @@ Create an account with your own password (there is no public registration):
 docker compose exec api python -m app.cli create-user you@example.com
 ```
 
+To use the Docling parser (an image of about 4 GB, and much slower processing):
+
+```
+docker compose -f docker-compose.yml -f docker-compose.docling.yml up --build
+```
+
 ## Develop
 
-Requires Docker and [uv](https://docs.astral.sh/uv/). From the repository root, in PowerShell:
+Requires Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24. From the repository root, in PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
@@ -103,6 +120,15 @@ cd backend
 uv sync
 uv run python -m app.cli seed-dev
 uv run uvicorn app.main:app --reload
+```
+
+The web app, in a second terminal:
+
+```powershell
+cd frontend
+npm ci
+npm run dev       # http://localhost:3000
+npm run generate  # after changing the API: updates the schema and the TypeScript types
 ```
 
 If port 8000 is taken by the containerised API, stop it with `docker compose stop api`.
@@ -121,16 +147,21 @@ uv run pytest                       # needs postgres and redis running
 uv run pytest -m "not integration"  # no services needed
 ```
 
+From `frontend/`: `npm run lint`, `npm run typecheck`, `npm run build`.
+
 ### End-to-end tests
 
 They stop and kill containers, so they use a separate Compose project with its own data
-(`docgauge-e2e`, API on port 18000). From the repository root:
+(`docgauge-e2e`, API on port 18000, web app on 13000). From the repository root:
 
 ```powershell
 $files = "-f", "docker-compose.yml", "-f", "docker-compose.e2e.yml"
 docker compose @files up -d --build
 cd backend
 uv run pytest e2e
+cd ../frontend
+npx playwright install chromium   # once
+npm run e2e
 cd ..
 docker compose @files down -v   # removes only the docgauge-e2e containers and data
 ```

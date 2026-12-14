@@ -8,8 +8,10 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.api.v1.documents import summarize
 from app.db.models import Document, DocumentPage, ProcessingJob, Workspace
 from app.db.repositories.jobs import JobRepository
+from app.modules.documents import processor
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
@@ -33,6 +35,9 @@ class HookParser:
     def __init__(self, hook: Callable[[], None], text: str = "from hook") -> None:
         self._hook = hook
         self._text = text
+
+    def count_pages(self, path: Path) -> int:
+        return 1
 
     def parse(self, path: Path) -> Iterator[ParsedPage]:
         self._hook()
@@ -227,3 +232,41 @@ def test_document_deleted_while_processing(
 
     with sessions() as session:
         assert session.scalar(select(func.count()).select_from(DocumentPage)) == 0
+
+
+class SlowParser(HookParser):
+    """Three pages. The hook runs before each of them."""
+
+    def count_pages(self, path: Path) -> int:
+        return 3
+
+    def parse(self, path: Path) -> Iterator[ParsedPage]:
+        for number in range(1, 4):
+            self._hook()
+            yield ParsedPage(number, "text")
+
+
+def test_progress_is_visible_while_processing(
+    sessions: Sessions,
+    add_job: Callable[[bytes], UUID],
+    run: Callable[..., None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(processor, "PROGRESS_INTERVAL_SECONDS", 0)
+    job_id = add_job(text_pdf("x"))
+    seen: list[object] = []
+
+    def look() -> None:
+        _, document, _ = load(sessions, job_id)
+        with sessions() as session:
+            (summary,) = summarize([document], session)
+        assert summary.status == "processing"
+        assert summary.progress is not None
+        seen.append((summary.progress.pages_done, summary.progress.pages_total))
+
+    run(job_id, SlowParser(look))
+
+    assert seen == [(0, 3), (1, 3), (2, 3)]
+    _, document, _ = load(sessions, job_id)
+    with sessions() as session:
+        assert summarize([document], session)[0].progress is None

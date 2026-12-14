@@ -284,6 +284,8 @@ CREATE TABLE processing_jobs (
         CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
     stage VARCHAR(30),                         -- extracting | ocr | chunking | embedding
     attempts INTEGER NOT NULL DEFAULT 0,
+    pages_done INTEGER NOT NULL DEFAULT 0,     -- ilerleme
+    pages_total INTEGER,
     available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     dispatched_at TIMESTAMPTZ,                 -- son kuyruk mesajı, NULL: sweeper göndermeli
     lease_expires_at TIMESTAMPTZ,
@@ -359,7 +361,7 @@ Kod yazarken iki tuzak: PDF metnindeki `\x00` karakterini PostgreSQL kabul etmez
 
 1. pypdfium2 her sayfanın metnini çıkarır.
 2. Metni olmayan sayfa ve 20 karakterden az metni olup görüntü içeren sayfa 300 DPI görüntüye çevrilip Tesseract `tur+eng` ile okunur. Metin bulunamayan sayfa `none` olarak işaretlenir. Sayfa başına süre sınırı 60 saniye.
-3. Docling ikinci parser'dır; tabloları Markdown'a çevirir, başlıkları ve okuma sırasını verir. CPU'da yavaş olduğu için konfigürasyonla seçilir.
+3. Docling ikinci parser'dır; tabloları Markdown'a çevirir, başlıkları ve okuma sırasını verir. CPU'da yavaş olduğu için konfigürasyonla seçilir. Sayfa sayfa çalışır; okuyamadığı sayfa pdfium ile okunur. Ayrı ve büyük bir worker imajı gerektirir (`docker-compose.docling.yml`).
 
 pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te ölçülecek ilk deneylerden biridir.
 
@@ -405,7 +407,7 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `GET /workspaces/{wid}/documents` | Durum filtresi, cursor |
 | M1 | `GET`, `DELETE /documents/{id}` | Silme dosyayı da kaldırır |
 | M1 | `GET /documents/{id}/pages`, `GET /documents/{id}/file` | PDF görüntüleyici için; sayfalar `from_page`/`next_page` ile, dosya `Range` destekli |
-| M1 | `POST /documents/{id}/process` | Yalnızca `failed` belge; yeni job açar, değilse `409` |
+| M1 | `POST /documents/{id}/process` | `failed` veya eski ayarla işlenmiş belge; yeni job açar, değilse `409` |
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
 | M1 | `POST /auth/login` | 8 saatlik token; 15 dakikada hesap başına 10, adres başına 100 hatalı denemeden sonra `429` |
@@ -500,11 +502,11 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 
 - [x] **Gün 8, OCR:** Tesseract `tur+eng`, taranmış sayfa tespiti, süre ve piksel sınırı, uçtan uca test
 - [x] **Gün 9, Giriş:** argon2 ile parola hash'i, `POST /auth/login`, deneme sınırı, `create-user` ve `set-password` komutları
-- [ ] **Gün 10, Arayüz temeli:** Next.js, token'ı httpOnly cookie'de tutma, gerçek istemci adresini API'ye güvenli iletme, OpenAPI şemasından üretilen TypeScript tipleri, giriş ekranı, CI
-- [ ] **Gün 11, Belgeler:** liste, sürükle bırak upload, durum takibi
-- [ ] **Gün 12, Görüntüleme:** PDF ve sayfa metni yan yana
-- [ ] **Gün 13, Docling:** ikinci parser, tablo ve başlık çıkarımı
-- [ ] **Gün 14:** tarayıcı testi, tampon, v0.1
+- [x] **Gün 10, Arayüz temeli:** Next.js, token'ı httpOnly cookie'de tutma, gerçek istemci adresini API'ye güvenli iletme, OpenAPI şemasından üretilen TypeScript tipleri, giriş ekranı, CI
+- [x] **Gün 11, Belgeler:** liste, sürükle bırak upload, durum takibi
+- [x] **Gün 12, Görüntüleme:** PDF ve sayfa metni yan yana
+- [x] **Gün 13, Docling:** ikinci parser, tablo ve başlık çıkarımı
+- [x] **Gün 14:** Playwright tarayıcı testleri, CI, belgeler
 
 **Çıkış:** taranmış Türkçe bir PDF tarayıcıdan yüklenip metni okunabiliyor.
 

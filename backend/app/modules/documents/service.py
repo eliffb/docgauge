@@ -9,10 +9,10 @@ import structlog
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
-    DocumentNotFailedError,
     DocumentNotFoundError,
     FileTooLargeError,
     NotAPdfError,
+    NothingToProcessError,
     UploadConflictError,
 )
 from app.db.models import Document, ProcessingJob
@@ -127,11 +127,11 @@ class DocumentService:
         self._session.commit()
 
     def reprocess(self, *, document_id: UUID, user_id: UUID) -> ProcessingJob:
-        """Give a failed document a new job. The old job stays as history."""
+        """Give the document a new job. Old jobs stay as history, old pages until it succeeds."""
         if self._documents.get_for_user(document_id=document_id, user_id=user_id) is None:
             raise DocumentNotFoundError
-        if not self._documents.reset_failed(document_id):
-            raise DocumentNotFailedError
+        if not self._documents.restart(document_id, config_hash=config_hash()):
+            raise NothingToProcessError
         job = self._jobs.add(document_id=document_id, config_hash=config_hash())
         self._session.commit()
         log.info("document_reprocessed", document_id=str(document_id), job_id=str(job.id))

@@ -13,5 +13,10 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 7: Uçtan uca test ve belgeler](gun-07-uctan-uca-test-ve-belgeler.md) | Test piramidi, e2e, flaky test, Compose override, CI, ADR, README |
 | [Gün 8: OCR](gun-08-ocr.md) | Tesseract, DPI, eşik seçimi, subprocess, timeout, decompression bomb, fake, ölçerek ayarlama |
 | [Gün 9: Giriş](gun-09-giris.md) | Hash ve şifreleme farkı, salt, argon2, timing attack, rate limiting, race condition, fail open |
+| [Gün 10: Arayüzün temeli](gun-10-arayuz-temeli.md) | React, Next.js, server ve client component, httpOnly cookie, BFF, XSS, CSRF, OpenAPI tipleri |
+| [Gün 11: Belge listesi](gun-11-belge-listesi.md) | Server state, TanStack Query, polling, yükleme ilerlemesi, erişilebilirlik |
+| [Gün 12: Belge görüntüleme](gun-12-belge-goruntuleme.md) | pdf.js, Web Worker, WebAssembly, code splitting, adreste durum |
+| [Gün 13: Docling](gun-13-docling.md) | Tablo çıkarma, strategy pattern, bağımlılık çakışması, imaj küçültme, graceful degradation |
+| [Gün 14: Tarayıcı testleri](gun-14-tarayici-testleri.md) | Playwright, test verisi, CI işleri, SemVer |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

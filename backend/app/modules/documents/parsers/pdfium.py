@@ -2,6 +2,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pypdfium2 as pdfium
@@ -32,6 +33,45 @@ def clean_text(raw: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
+@contextmanager
+def open_pdf(path: Path, *, max_pages: int) -> Iterator[pdfium.PdfDocument]:
+    """Raises ParseError for files that cannot or must not be processed."""
+    # Opened here so that a missing file is not mistaken for a damaged PDF.
+    with path.open("rb") as file:
+        try:
+            document = pdfium.PdfDocument(file)
+        except pdfium.PdfiumError as exc:
+            if exc.err_code == pdfium_c.FPDF_ERR_PASSWORD:
+                raise ParseError("pdf_encrypted", "The PDF is protected with a password.") from exc
+            raise ParseError("pdf_corrupted", "The PDF is damaged and cannot be read.") from exc
+        try:
+            page_count = len(document)
+            if page_count == 0:
+                raise ParseError("pdf_corrupted", "The PDF has no pages.")
+            if page_count > max_pages:
+                raise ParseError(
+                    "pdf_too_many_pages",
+                    f"The PDF has {page_count} pages; the limit is {max_pages}.",
+                )
+            yield document
+        finally:
+            document.close()
+
+
+def read_page(document: pdfium.PdfDocument, index: int) -> tuple[str, GrayImage | None]:
+    """The text in the file, and an image if the page needs OCR."""
+    try:
+        page = document[index]
+        try:
+            text = _native_text(page)
+            image = _render(page) if _needs_ocr(page, text) else None
+        finally:
+            page.close()
+    except pdfium.PdfiumError as exc:
+        raise ParseError("pdf_corrupted", f"Page {index + 1} cannot be read.") from exc
+    return text, None if image is None or image.is_blank else image
+
+
 class PdfiumParser:
     """PDFium is not thread-safe: use one process per document, never threads."""
 
@@ -42,44 +82,18 @@ class PdfiumParser:
         self._max_pages = max_pages
         self._ocr = ocr
 
+    def count_pages(self, path: Path) -> int:
+        with open_pdf(path, max_pages=self._max_pages) as document:
+            return len(document)
+
     def parse(self, path: Path) -> Iterator[ParsedPage]:
-        # Opened here so that a missing file is not mistaken for a damaged PDF.
-        with path.open("rb") as file:
-            try:
-                document = pdfium.PdfDocument(file)
-            except pdfium.PdfiumError as exc:
-                if exc.err_code == pdfium_c.FPDF_ERR_PASSWORD:
-                    raise ParseError(
-                        "pdf_encrypted", "The PDF is protected with a password."
-                    ) from exc
-                raise ParseError("pdf_corrupted", "The PDF is damaged and cannot be read.") from exc
+        with open_pdf(path, max_pages=self._max_pages) as document:
+            for index in range(len(document)):
+                yield self.parse_page(document, index)
 
-            try:
-                page_count = len(document)
-                if page_count == 0:
-                    raise ParseError("pdf_corrupted", "The PDF has no pages.")
-                if page_count > self._max_pages:
-                    raise ParseError(
-                        "pdf_too_many_pages",
-                        f"The PDF has {page_count} pages; the limit is {self._max_pages}.",
-                    )
-                for index in range(page_count):
-                    yield self._parse_page(document, index)
-            finally:
-                document.close()
-
-    def _parse_page(self, document: pdfium.PdfDocument, index: int) -> ParsedPage:
-        try:
-            page = document[index]
-            try:
-                text = _native_text(page)
-                image = _render(page) if _needs_ocr(page, text) else None
-            finally:
-                page.close()
-        except pdfium.PdfiumError as exc:
-            raise ParseError("pdf_corrupted", f"Page {index + 1} cannot be read.") from exc
-
-        if image is not None and not image.is_blank:
+    def parse_page(self, document: pdfium.PdfDocument, index: int) -> ParsedPage:
+        text, image = read_page(document, index)
+        if image is not None:
             ocr_text = clean_text(self._ocr.read(image, dpi=OCR_DPI))
             if len(ocr_text.strip()) > len(text.strip()):
                 return ParsedPage(index + 1, ocr_text, from_ocr=True)

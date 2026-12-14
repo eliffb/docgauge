@@ -3,7 +3,7 @@ name = "docgauge"
 version = "0.1.0"
 description = "Evidence-grounded document QA and model evaluation"
 license = "Apache-2.0"
-requires-python = ">=3.12"
+requires-python = "==3.12.*"
 dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
@@ -17,8 +17,16 @@ dependencies = [
     "redis>=8.2.0",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
-    "typer>=0.29.3",
+    "typer>=0.27",
     "uvicorn[standard]>=0.57.0",
+]
+
+[project.optional-dependencies]
+docling = [
+    "docling-slim[convert-core,format-pdf,models-local]>=2.159",
+    "opencv-python-headless>=5.1.0.95",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
 ]
 
 [dependency-groups]
@@ -58,7 +66,7 @@ addopts = "--strict-markers"
 markers = ["integration: needs running PostgreSQL and Redis"]
 
 [[tool.mypy.overrides]]
-module = ["pypdfium2.*", "reportlab.*"]
+module = ["pypdfium2.*", "reportlab.*", "docling.*", "docling_core.*"]
 ignore_missing_imports = true
 
 [tool.importlinter]
@@ -70,3 +78,13 @@ name = "Business logic does not know about HTTP or the queue"
 type = "forbidden"
 source_modules = ["app.modules", "app.db", "app.storage", "app.core"]
 forbidden_modules = ["fastapi", "starlette", "celery", "app.api", "app.workers"]
+
+# The CPU build: the default one brings several gigabytes of GPU libraries.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }

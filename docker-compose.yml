@@ -36,6 +36,7 @@ services:
       DOCGAUGE_DATABASE_URL: postgresql+psycopg://docgauge:docgauge@postgres:5432/docgauge
       DOCGAUGE_REDIS_URL: redis://redis:6379/0
       DOCGAUGE_JWT_SECRET: dev-only-secret-change-me-in-any-real-deployment
+      DOCGAUGE_PROXY_SECRET: &proxy-secret dev-only-proxy-secret-change-me-in-any-real-deployment
       DOCGAUGE_STORAGE_DIR: /data/storage
       DOCGAUGE_LOG_FORMAT: json
     command: ["alembic", "upgrade", "head"]
@@ -64,6 +65,16 @@ services:
     depends_on: &worker-depends
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+
+  web:
+    image: docgauge-frontend
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+      PROXY_SECRET: *proxy-secret
+      COOKIE_SECURE: "false" # there is no HTTPS on localhost
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
 
   # Sends the periodic "recover stuck jobs" task. Run exactly one.
   beat:

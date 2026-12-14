@@ -1,0 +1,16 @@
+# Adds the Docling parser, which turns tables and headings into Markdown:
+#   docker compose -f docker-compose.yml -f docker-compose.docling.yml up --build
+# The image is several times larger and processing is much slower.
+services:
+  api:
+    environment:
+      DOCGAUGE_PARSER: docling # the API only records which parser is in use
+  worker:
+    image: docgauge-backend-docling
+    build:
+      args:
+        UV_SYNC_OPTIONS: --extra docling
+    environment:
+      DOCGAUGE_PARSER: docling
+    # Every process loads its own models, about 2 GB.
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "1"]

@@ -88,6 +88,9 @@ class ProcessingJob(Base):
     status: Mapped[str] = mapped_column(String(20), server_default="queued")
     stage: Mapped[str | None] = mapped_column(String(30))
     attempts: Mapped[int] = mapped_column(server_default="0")
+    # Progress of the current attempt. The total is unknown until the file has been opened.
+    pages_done: Mapped[int] = mapped_column(server_default="0")
+    pages_total: Mapped[int | None]
     available_at: Mapped[Timestamp] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
