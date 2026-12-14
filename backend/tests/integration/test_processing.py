@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.models import Document, DocumentPage, ProcessingJob, Workspace
 from app.db.repositories.jobs import JobRepository
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage
+from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
 from app.modules.documents.processor import DocumentProcessor, sweep
 from app.storage.filesystem import FilesystemStorage
@@ -76,7 +77,7 @@ def run(sessions: Sessions, files: FilesystemStorage) -> Callable[..., None]:
         DocumentProcessor(
             sessions=sessions,
             storage=files,
-            parser=parser or PdfiumParser(max_pages=10),
+            parser=parser or PdfiumParser(max_pages=10, ocr=TesseractOcr()),
             lease=LEASE,
             max_attempts=MAX_ATTEMPTS,
         ).process(job_id)

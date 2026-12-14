@@ -6,14 +6,16 @@ Most document QA demos answer a question and hope for the best. DocGauge is buil
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
 > **Status:** early development. The ingestion pipeline below works and is tested end to end.
-> OCR, search, question answering, evaluation and the UI are planned; see the
+> Search, question answering, evaluation and the UI are planned; see the
 > [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
 
 ## What works today
 
 - Upload PDFs (checked by content, size-limited, stored once per workspace even when uploaded
   twice at the same moment).
-- Background extraction of page texts, with a specific error code for corrupted, encrypted or
+- Background extraction of page texts. Scanned pages are read with Tesseract OCR in Turkish and
+  English; each page says whether its text is native or from OCR.
+- Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
   a running stack on every push.
@@ -40,6 +42,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 1: Modular monolith](docs/adr/0001-modular-monolith.md)
 - [ADR 2: Jobs live in PostgreSQL, not in the queue](docs/adr/0002-jobs-in-postgresql.md)
 - [ADR 3: pypdfium2 for PDF text](docs/adr/0003-pypdfium2.md)
+- [ADR 4: Tesseract for scanned pages](docs/adr/0004-tesseract-ocr.md)
 
 ## Run it
 

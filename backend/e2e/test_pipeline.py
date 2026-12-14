@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 from e2e.conftest import COMPOSE, Api, compose, redis, sql, wait_until
-from tests.pdfs import CORRUPTED_PDF, text_pdf
+from tests.pdfs import CORRUPTED_PDF, scanned_pdf, text_pdf
 
 
 def unique_pdf(pages: int) -> bytes:
@@ -48,6 +48,21 @@ def test_upload_to_page_texts(api: Api) -> None:
         ["Sayfa", "3"],
     ]
     assert api.request("GET", f"/documents/{document['id']}/file").content == content
+
+
+def test_scanned_turkish_page_is_read_with_ocr(api: Api) -> None:
+    text = (
+        "Şirketin yıllık geliri ğ, ü, ş, ı, ö, ç harfleriyle\nİstanbul şubesinde yüzde 12 büyüdü."
+    )
+
+    document = api.upload(scanned_pdf(text, stamp=uuid4().hex[:8]))
+    api.wait_for_status(document["id"], "ready", seconds=60)
+
+    (page,) = api.pages(document["id"])
+    assert page["extraction_method"] == "ocr"
+    words = page["extracted_text"].split()
+    for word in ("Şirketin", "yıllık", "geliri", "İstanbul", "şubesinde", "büyüdü."):
+        assert word in words, page["extracted_text"]
 
 
 def test_corrupted_pdf_fails_and_can_be_started_again(api: Api) -> None:

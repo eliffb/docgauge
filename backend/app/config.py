@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=500, gt=0)
 
     # A worker that stops renewing its lease for this long is considered dead.
+    # One page may take up to a minute of OCR, so do not go much below two minutes.
     job_lease_seconds: int = Field(default=120, ge=10)
     job_max_attempts: int = Field(default=3, ge=1)
 

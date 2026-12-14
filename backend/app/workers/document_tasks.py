@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.config import get_settings
 from app.db.session import get_session_factory
+from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
 from app.modules.documents.processor import DocumentProcessor, sweep
 from app.storage import get_storage
@@ -16,7 +17,7 @@ def process_document(job_id: str) -> None:
     DocumentProcessor(
         sessions=get_session_factory(),
         storage=get_storage(),
-        parser=PdfiumParser(max_pages=settings.max_pdf_pages),
+        parser=PdfiumParser(max_pages=settings.max_pdf_pages, ocr=TesseractOcr()),
         lease=timedelta(seconds=settings.job_lease_seconds),
         max_attempts=settings.job_max_attempts,
     ).process(UUID(job_id))

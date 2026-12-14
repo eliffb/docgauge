@@ -73,7 +73,8 @@ class DocumentProcessor:
                 log.info(
                     "job_succeeded",
                     pages=len(pages),
-                    empty_pages=sum(page.is_empty for page in pages),
+                    ocr_pages=sum(page.extraction_method == "ocr" for page in pages),
+                    empty_pages=sum(page.extraction_method == "none" for page in pages),
                     duration_ms=round((time.monotonic() - started) * 1000),
                 )
 
@@ -104,7 +105,7 @@ class DocumentProcessor:
                     {
                         "page_number": page.page_number,
                         "extracted_text": page.text,
-                        "extraction_method": "none" if page.is_empty else "native",
+                        "extraction_method": page.extraction_method,
                         "char_count": len(page.text),
                     }
                     for page in pages

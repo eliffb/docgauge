@@ -1,18 +1,21 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 
 @dataclass(frozen=True)
 class ParsedPage:
     page_number: int
     text: str
+    from_ocr: bool = False
 
     @property
-    def is_empty(self) -> bool:
-        """No extractable text: a blank page, or a scan that needs OCR."""
-        return not self.text.strip()
+    def extraction_method(self) -> Literal["native", "ocr", "none"]:
+        """ "none" means that no text was found, for example on a blank page."""
+        if not self.text.strip():
+            return "none"
+        return "ocr" if self.from_ocr else "native"
 
 
 class ParseError(Exception):

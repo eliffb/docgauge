@@ -26,5 +26,5 @@ Use pypdfium2, the Python binding of PDFium, the PDF engine of Chrome. It sits b
 - Permissive licence (BSD-3-Clause / Apache-2.0), and the engine is maintained against hostile files.
 - PDFium is native code: a crash takes the process down instead of raising an exception. It
   therefore runs only in the worker, where ADR 2 handles the loss.
-- It returns plain text without structure, and nothing for scanned pages. Those are stored as
-  empty pages until OCR is added.
+- It returns plain text without structure, and nothing for scanned pages. Those go
+  through OCR ([ADR 4](0004-tesseract-ocr.md)).

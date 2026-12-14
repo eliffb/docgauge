@@ -19,12 +19,13 @@ celery_app.conf.update(
     task_ignore_result=True,  # results live in PostgreSQL
     task_acks_late=True,
     worker_prefetch_multiplier=1,  # do not hoard messages that another worker could take
-    task_soft_time_limit=14 * 60,
-    task_time_limit=15 * 60,
+    # OCR of a dense page takes about 2 s, so 500 scanned pages need at least 15 minutes.
+    task_soft_time_limit=59 * 60,
+    task_time_limit=60 * 60,
     broker_connection_retry_on_startup=True,
     broker_transport_options={
         # Must be longer than the time limit, or Redis hands a running task out again.
-        "visibility_timeout": 30 * 60,
+        "visibility_timeout": 90 * 60,
         # Publishing from the API must fail quickly when Redis is down.
         "socket_connect_timeout": 2,
         "max_retries": 1,

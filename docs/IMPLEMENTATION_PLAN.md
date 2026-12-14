@@ -351,14 +351,14 @@ RETURNING attempts;
 - Sayfalar tek transaction'da silinip yeniden yazılır. Son yazma `attempts` değerini de kontrol eder; lease'ini kaybetmiş eski worker sonucu ezemez.
 - **Geçici hata** (DB, storage, inference): artan gecikmeyle en fazla 3 deneme. **Kalıcı hata** (bozuk veya şifreli PDF): tekrar denenmez, `failed` ve anlaşılır `error_code`.
 - **Sweeper** 30 saniyede bir çalışır: lease'i dolmuş `running` işleri `queued` yapar (deneme hakkı bitenleri `failed`), mesajı olmayan veya 10 dakikadır alınmayan `queued` işleri kuyruğa gönderir.
-- Celery: `task_acks_late=True`, `worker_prefetch_multiplier=1`, görev süre limiti 15 dk, `visibility_timeout` bundan uzun (30 dk). `task_reject_on_worker_lost` kullanılmaz: çöken işi sweeper toparlar.
+- Celery: `task_acks_late=True`, `worker_prefetch_multiplier=1`, görev süre limiti 60 dk (500 sayfalık taramanın OCR'ı için), `visibility_timeout` bundan uzun (90 dk). `task_reject_on_worker_lost` kullanılmaz: çöken işi sweeper toparlar.
 
 Kod yazarken iki tuzak: PDF metnindeki `\x00` karakterini PostgreSQL kabul etmez, temizlenmeli. PDFium thread-safe değildir, parse işi prefork process içinde tek thread'de yapılmalı.
 
 ### 5.3 Parsing ve OCR
 
 1. pypdfium2 her sayfanın metnini çıkarır.
-2. Metni çok az olan sayfa (başlangıç eşiği 20 karakter) 300 DPI görüntüye çevrilip Tesseract `tur+eng` ile okunur. Tamamen boş sayfa `none` olarak işaretlenir.
+2. Metni olmayan sayfa ve 20 karakterden az metni olup görüntü içeren sayfa 300 DPI görüntüye çevrilip Tesseract `tur+eng` ile okunur. Metin bulunamayan sayfa `none` olarak işaretlenir. Sayfa başına süre sınırı 60 saniye.
 3. Docling ikinci parser'dır; tabloları Markdown'a çevirir, başlıkları ve okuma sırasını verir. CPU'da yavaş olduğu için konfigürasyonla seçilir.
 
 pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te ölçülecek ilk deneylerden biridir.
@@ -492,31 +492,19 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 
 **Sprint kabul senaryosu:** temiz klon → `docker compose up` → `seed-dev` → 100 sayfalık PDF yükle → işleme sırasında worker'ı öldür → belge yine de `ready`, 100 sayfa kaydı var, çift kayıt yok.
 
-### Başlangıç komutları (PowerShell)
-
-```powershell
-# Proje kökünde
-git init -b main
-uv init backend --app --python 3.12
-Set-Location backend
-
-uv add fastapi "uvicorn[standard]" sqlalchemy alembic "psycopg[binary]" pydantic-settings python-multipart pypdfium2 "celery[redis]" pyjwt structlog typer
-uv add --dev pytest pytest-cov httpx ruff mypy import-linter "testcontainers[postgres,redis]"
-
-# app/main.py yazıldıktan sonra
-uv run uvicorn app.main:app --reload
-```
-
 ---
 
 ## 9. Sonraki milestone'ların işleri
 
 ### M1 devamı: Sprint 2 ve 3 (hafta 2-3)
-- Tesseract OCR, `tur+eng` dil paketleri
-- Docling parser'ı, tablo ve başlık çıkarımı
-- Login (argon2 ile parola hash'i)
-- Next.js: giriş, belge listesi, sürükle bırak upload, durum takibi, sayfa metni
-- TypeScript tipleri OpenAPI şemasından otomatik üretilir
+
+- [x] **Gün 8, OCR:** Tesseract `tur+eng`, taranmış sayfa tespiti, süre ve piksel sınırı, uçtan uca test
+- [ ] **Gün 9, Giriş:** argon2 ile parola hash'i, `POST /auth/login`, deneme sınırı
+- [ ] **Gün 10, Arayüz temeli:** Next.js, OpenAPI şemasından üretilen TypeScript tipleri, giriş ekranı, CI
+- [ ] **Gün 11, Belgeler:** liste, sürükle bırak upload, durum takibi
+- [ ] **Gün 12, Görüntüleme:** PDF ve sayfa metni yan yana
+- [ ] **Gün 13, Docling:** ikinci parser, tablo ve başlık çıkarımı
+- [ ] **Gün 14:** tarayıcı testi, tampon, v0.1
 
 **Çıkış:** taranmış Türkçe bir PDF tarayıcıdan yüklenip metni okunabiliyor.
 
