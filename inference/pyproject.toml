@@ -1,0 +1,60 @@
+[project]
+name = "docgauge-inference"
+version = "0.1.0"
+description = "Runs the embedding model of DocGauge"
+license = "Apache-2.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi>=0.168.0",
+    "uvicorn>=0.57.0",
+]
+
+# Left out for tests and end-to-end tests, which use the fake model.
+[project.optional-dependencies]
+model = [
+    "sentence-transformers>=6.3",
+    "torch>=2.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "RUF"]
+allowed-confusables = ["ı"]  # Turkish dotless i
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["sentence_transformers.*", "torch.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# The CPU build: the default one brings several gigabytes of GPU libraries.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

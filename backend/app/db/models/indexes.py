@@ -1,6 +1,7 @@
 from typing import Any
 from uuid import UUID
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import CHAR, CheckConstraint, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -50,3 +51,18 @@ class DocumentChunk(Base):
     heading_path: Mapped[list[str]] = mapped_column(ARRAY(Text))
     page_start: Mapped[int]
     page_end: Mapped[int]
+
+
+class ChunkEmbedding1024(Base):
+    """One table per vector size, because a column has a fixed size.
+
+    There is no vector index: comparing with the few thousand chunks of a document is fast, and
+    an index would find fewer of the right ones.
+    """
+
+    __tablename__ = "chunk_embeddings_1024"
+
+    chunk_id: Mapped[UUID] = mapped_column(
+        ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    embedding: Mapped[list[float]] = mapped_column(Vector(1024))

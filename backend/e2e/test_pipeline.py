@@ -49,11 +49,12 @@ def test_upload_to_page_texts(api: Api) -> None:
     ]
     assert api.request("GET", f"/documents/{document['id']}/file").content == content
     chunks = sql(
-        "SELECT chunk_index, page_start, page_end FROM document_chunks c"  # noqa: S608 - id from our API
+        "SELECT chunk_index, page_start, page_end, vector_dims(embedding)"  # noqa: S608 - own id
+        " FROM document_chunks c JOIN chunk_embeddings_1024 e ON e.chunk_id = c.id"
         " JOIN document_indexes i ON i.id = c.document_index_id"
         f" WHERE i.document_id = '{document['id']}'"
     )
-    assert chunks == "0|1|3"
+    assert chunks == "0|1|3|1024"
 
 
 def test_scanned_turkish_page_is_read_with_ocr(api: Api) -> None:

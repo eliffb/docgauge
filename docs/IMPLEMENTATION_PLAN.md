@@ -198,11 +198,8 @@ class LLMProvider(Protocol):
 ### Embedding ve parser
 
 ```python
-class EmbeddingProvider(Protocol):
-    model_name: str
-    dimensions: int
-    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
-    def embed_query(self, text: str) -> list[float]: ...
+class Embedder(Protocol):
+    def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
 class DocumentParser(Protocol):
@@ -211,7 +208,7 @@ class DocumentParser(Protocol):
     def parse(self, path: Path) -> Iterator[ParsedPage]: ...
 ```
 
-`embed_query` ile `embed_documents` ayrıdır, çünkü E5 gibi modeller ikisi için farklı önek ister.
+`bge-m3` soru ve belge için önek istemediğinden tek fonksiyon yeterli. E5 gibi farklı önek isteyen bir model denenirse soru ve belge ayrılır.
 
 ### Konfigürasyon hash'i
 
@@ -378,7 +375,7 @@ pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te öl�
 - PostgreSQL `ts_rank_cd` **BM25 değildir**. README ve raporlarda "Postgres FTS" yazılır.
 - Full-text dili belgeye göre `turkish`, `english` veya `simple` seçilir.
 - Yetki filtresi (`workspace_id`) retrieval SQL'inin içindedir, sonradan uygulanmaz.
-- 6 GB VRAM'e LLM, embedding ve reranker birlikte sığmayabilir. Varsayılan: LLM GPU'da, `inference` CPU'da. Toplu embedding sırasında `inference` GPU'ya alınır.
+- 6 GB VRAM'e LLM, embedding ve reranker birlikte sığmayabilir. Varsayılan: LLM GPU'da, `inference` CPU'da. CPU'da ölçülen hız parça başına 0,6 saniye (500 sayfa yaklaşık 13 dakika). M4'teki toplu indekslemede bu yavaş kalırsa `inference` için GPU imajı eklenir.
 
 ### 5.5 Cevap ve kaynak doğrulama
 
@@ -513,12 +510,12 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 ### M2: Retrieval (hafta 4-5)
 
 - [x] **Gün 15, Chunking:** `pipeline_configs`, `document_indexes`, `document_chunks` tabloları, chunker, worker'a bağlama
-- [ ] **Gün 16, Embedding:** `inference` servisi (`/embed`, `bge-m3`), `chunk_embeddings_1024`, worker'da embedding adımı
+- [x] **Gün 16, Embedding:** `inference` servisi (`/embed`, `bge-m3`), `chunk_embeddings_1024`, worker'da embedding adımı
 - [ ] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /retrieval/search`
 - [ ] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
 - [ ] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
 - [ ] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
-- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, belgeler, `v0.2.0`
+- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), belgeler, `v0.2.0`
 
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.
 
@@ -651,4 +648,4 @@ Test yazıldı, CI yeşil, migration varsa iki yönde çalışıyor, yeni endpoi
 
 Model lisansları (14 Aralık 2026): `bge-m3` MIT, `bge-reranker-v2-m3` Apache-2.0.
 
-Eklemeden önce kontrol edilecekler: iki modelin boyutu ve bellek ihtiyacı, pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.
+Eklemeden önce kontrol edilecekler: `bge-reranker-v2-m3` boyutu ve bellek ihtiyacı, pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.

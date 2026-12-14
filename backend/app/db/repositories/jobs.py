@@ -107,12 +107,13 @@ class JobRepository:
         return updated is not None
 
     def renew(
-        self, job: ClaimedJob, *, lease: timedelta, pages_done: int, pages_total: int
+        self, job: ClaimedJob, *, lease: timedelta, stage: str, pages_done: int, pages_total: int
     ) -> bool:
         """Report progress, which also proves that the worker is alive."""
         return self._update_claimed(
             job,
             lease_expires_at=func.now() + lease,
+            stage=stage,
             pages_done=pages_done,
             pages_total=pages_total,
         )

@@ -1,11 +1,11 @@
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import DocumentChunk, DocumentIndex, PipelineConfig
+from app.db.models import ChunkEmbedding1024, DocumentChunk, DocumentIndex, PipelineConfig
 
 
 class IndexRepository:
@@ -26,9 +26,14 @@ class IndexRepository:
         ).one()
 
     def replace(
-        self, *, document_id: UUID, pipeline_config_id: UUID, chunks: list[dict[str, Any]]
+        self,
+        *,
+        document_id: UUID,
+        pipeline_config_id: UUID,
+        chunks: list[dict[str, Any]],
+        embeddings: list[list[float]],
     ) -> None:
-        """Indexes of the document that were made with other configurations stay."""
+        """One embedding per chunk. Indexes made with other configurations stay."""
         self._session.execute(
             delete(DocumentIndex).where(
                 DocumentIndex.document_id == document_id,
@@ -40,11 +45,20 @@ class IndexRepository:
             .values(document_id=document_id, pipeline_config_id=pipeline_config_id)
             .returning(DocumentIndex.id)
         ).one()
-        if chunks:
-            self._session.execute(
-                insert(DocumentChunk),
-                [
-                    {"document_index_id": index_id, "chunk_index": number, **chunk}
-                    for number, chunk in enumerate(chunks)
-                ],
-            )
+        if not chunks:
+            return
+        ids = [uuid4() for _ in chunks]
+        self._session.execute(
+            insert(DocumentChunk),
+            [
+                {"id": id_, "document_index_id": index_id, "chunk_index": number, **chunk}
+                for number, (id_, chunk) in enumerate(zip(ids, chunks, strict=True))
+            ],
+        )
+        self._session.execute(
+            insert(ChunkEmbedding1024),
+            [
+                {"chunk_id": id_, "embedding": embedding}
+                for id_, embedding in zip(ids, embeddings, strict=True)
+            ],
+        )

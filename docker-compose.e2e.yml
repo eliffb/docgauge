@@ -7,12 +7,24 @@ services:
     ports: !reset []
   redis:
     ports: !reset []
+  # No model download: the fake one compares texts by their words.
+  inference:
+    image: docgauge-inference-fake
+    build:
+      args:
+        UV_SYNC_OPTIONS: ""
+    environment:
+      EMBEDDING_MODEL: fake
+    ports: !reset []
   api:
     ports: !override ["127.0.0.1:18000:8000"]
+    environment:
+      DOCGAUGE_EMBEDDING_MODEL: fake
     volumes: !override ["storage-data:/data/storage"]
   web:
     ports: !override ["127.0.0.1:13000:3000"]
   worker:
     environment:
+      DOCGAUGE_EMBEDDING_MODEL: fake
       DOCGAUGE_JOB_LEASE_SECONDS: 10 # recover quickly after a killed worker
     volumes: !override ["storage-data:/data/storage"]

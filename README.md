@@ -21,6 +21,8 @@ an answer comes from and to *measure* how good it is, for different models and r
   headings into Markdown.
 - Web app: upload by drag and drop, follow the progress page by page, compare each page with
   its text. Tables are shown as tables.
+- Preparation for search: documents are split at headings and sentences, and every part gets a
+  [bge-m3](https://huggingface.co/BAAI/bge-m3) embedding. The search itself is the next step.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -41,6 +43,7 @@ flowchart LR
     redis -.->|job id| worker[Worker<br>Celery]
     worker -->|claim job, save pages| db
     worker -->|read PDF| files
+    worker -->|texts| inference[Inference<br>bge-m3]
     beat[Beat] -.->|every 30 s:<br>recover stuck jobs| redis
 ```
 
@@ -53,6 +56,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 4: Tesseract for scanned pages](docs/adr/0004-tesseract-ocr.md)
 - [ADR 5: The browser talks only to the web server](docs/adr/0005-backend-for-frontend.md)
 - [ADR 6: Docling as an optional second parser](docs/adr/0006-docling-optional.md)
+- [ADR 7: Embeddings come from a separate service](docs/adr/0007-inference-service.md)
 
 ## Run it
 
@@ -61,6 +65,9 @@ Requires Docker.
 ```
 docker compose up --build
 ```
+
+The first start downloads the embedding model (2.3 GB). Until that is done, uploaded documents
+wait. Watch it with `docker compose logs -f inference`.
 
 - Web app: http://127.0.0.1:3000
 - API docs: http://127.0.0.1:8000/docs
@@ -115,7 +122,7 @@ Requires Docker, [uv](https://docs.astral.sh/uv/) and Node.js 24. From the repos
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up -d --build postgres redis worker beat
+docker compose up -d --build postgres redis worker beat inference
 cd backend
 uv sync
 uv run python -m app.cli seed-dev
@@ -146,6 +153,9 @@ uv run lint-imports
 uv run pytest                       # needs postgres and redis running
 uv run pytest -m "not integration"  # no services needed
 ```
+
+From `inference/`: the same commands without `lint-imports`. To include the tests of the real model,
+set `INFERENCE_URL` to `http://127.0.0.1:8100` first.
 
 From `frontend/`: `npm run lint`, `npm run typecheck`, `npm run build`.
 

@@ -147,7 +147,7 @@ test("progress is shown, and Markdown is displayed but never acted on", async ({
   await expect(row(page, file).getByText("Ready")).toBeVisible({ timeout: 60_000 });
 
   // The answers of the API are replaced, because Docling is not part of this stack.
-  let progress: object | null = { pages_done: 12, pages_total: 28 };
+  let progress: object | null = { stage: "extracting", pages_done: 12, pages_total: 28 };
   await page.route(/\/api\/v1\/documents\/[^/]+$/, async (route) => {
     const response = await route.fetch();
     const status = progress ? "processing" : "ready";
@@ -172,6 +172,8 @@ test("progress is shown, and Markdown is displayed but never acted on", async ({
 
   await page.getByRole("link", { name: file }).click();
   await expect(page.getByText("12 of 28 pages")).toBeVisible();
+  progress = { stage: "embedding", pages_done: 28, pages_total: 28 };
+  await expect(page.getByText("Preparing for search…")).toBeVisible();
   progress = null;
   await expect(page.getByText("Ready")).toBeVisible();
 

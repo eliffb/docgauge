@@ -8,9 +8,12 @@ from app.modules.documents.parsers.docling import DoclingParser
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import OCR_BELOW_CHARS, OCR_DPI, PdfiumParser
 
+# Raise it whenever embedded_text in processor.py changes.
+EMBEDDED_TEXT_VERSION = "1"
+
 
 def pipeline_config() -> dict[str, Any]:
-    """Everything that decides which pages and chunks a document gets."""
+    """Everything that decides which pages, chunks and vectors a document gets."""
     parser = DoclingParser if get_settings().parser == "docling" else PdfiumParser
     return {
         "parser": {"name": parser.name, "version": parser.version},
@@ -28,6 +31,7 @@ def pipeline_config() -> dict[str, Any]:
             "min_chars": chunker.MIN_CHARS,
             "overlap_chars": chunker.OVERLAP_CHARS,
         },
+        "embedding": {"model": get_settings().embedding_model, "text": EMBEDDED_TEXT_VERSION},
     }
 
 

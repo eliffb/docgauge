@@ -426,6 +426,11 @@ export interface components {
         };
         /** Progress */
         Progress: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "extracting" | "embedding";
             /** Pages Done */
             pages_done: number;
             /** Pages Total */

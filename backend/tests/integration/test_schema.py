@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    ChunkEmbedding1024,
     Document,
     DocumentChunk,
     DocumentIndex,
@@ -83,10 +84,18 @@ def test_deleting_a_document_removes_everything_made_from_it(
         document_id=document.id,
         pipeline_config_id=indexes.ensure_config(config_hash="c" * 64, config={}),
         chunks=[{"content": "x", "heading_path": [], "page_start": 1, "page_end": 1}],
+        embeddings=[[0.0] * 1024],
     )
 
     db.delete(document)
     db.flush()
 
-    for model in (Document, DocumentPage, ProcessingJob, DocumentIndex, DocumentChunk):
+    for model in (
+        Document,
+        DocumentPage,
+        ProcessingJob,
+        DocumentIndex,
+        DocumentChunk,
+        ChunkEmbedding1024,
+    ):
         assert db.scalar(select(func.count()).select_from(model)) == 0

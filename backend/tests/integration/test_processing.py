@@ -9,8 +9,9 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.v1.documents import summarize
+from app.api.v1.documents import Progress, summarize
 from app.db.models import (
+    ChunkEmbedding1024,
     Document,
     DocumentChunk,
     DocumentIndex,
@@ -24,7 +25,8 @@ from app.modules.documents import processor
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
-from app.modules.documents.processor import DocumentProcessor, sweep
+from app.modules.documents.processor import EMBED_BATCH, DocumentProcessor, sweep
+from app.modules.providers.embedding import DIMENSIONS, Embedder, EmbeddingUnavailableError
 from app.storage.filesystem import FilesystemStorage
 from tests.pdfs import CORRUPTED_PDF, text_pdf
 
@@ -34,6 +36,21 @@ LEASE = timedelta(minutes=2)
 MAX_ATTEMPTS = 3
 CONFIG = {"chunker": "test"}
 Sessions = sessionmaker[Session]
+
+
+class RecordingEmbedder:
+    """Remembers the texts and returns a vector that tells which one it belongs to."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.batches: list[list[str]] = []
+        self._error = error
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        if self._error:
+            raise self._error
+        first = sum(map(len, self.batches))
+        self.batches.append(texts)
+        return [[float(first + n)] + [0.0] * (DIMENSIONS - 1) for n in range(len(texts))]
 
 
 class HookParser:
@@ -92,11 +109,13 @@ def run(sessions: Sessions, files: FilesystemStorage) -> Callable[..., None]:
         job_id: UUID,
         parser: DocumentParser | None = None,
         config: dict[str, Any] | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         DocumentProcessor(
             sessions=sessions,
             storage=files,
             parser=parser or PdfiumParser(max_pages=10, ocr=TesseractOcr()),
+            embedder=embedder or RecordingEmbedder(),
             config=config or CONFIG,
             lease=LEASE,
             max_attempts=MAX_ATTEMPTS,
@@ -325,3 +344,64 @@ def test_document_without_text_has_an_empty_index(
     assert load_chunks(sessions) == []
     with sessions() as session:
         assert session.scalar(select(func.count()).select_from(DocumentIndex)) == 1
+
+
+class ReportParser(HookParser):
+    """Markdown that gives more chunks than fit into one request."""
+
+    def parse(self, path: Path) -> Iterator[ParsedPage]:
+        sections = [f"## Bölüm {n}\n\n{f'Metin {n}. ' * 50}" for n in range(EMBED_BATCH + 2)]
+        yield ParsedPage(1, "# Rapor\n\n" + "\n\n".join(sections), layout={"format": "markdown"})
+
+
+def test_every_chunk_gets_its_own_embedding(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    embedder = RecordingEmbedder()
+
+    run(add_job(text_pdf("x")), ReportParser(lambda: None), embedder=embedder)
+
+    assert [len(batch) for batch in embedder.batches] == [EMBED_BATCH, 2]
+    with sessions() as session:
+        rows = session.execute(
+            select(DocumentChunk.chunk_index, DocumentChunk.content, ChunkEmbedding1024.embedding)
+            .join(ChunkEmbedding1024, ChunkEmbedding1024.chunk_id == DocumentChunk.id)
+            .order_by(DocumentChunk.chunk_index)
+        ).all()
+    texts = [text for batch in embedder.batches for text in batch]
+    assert [row.embedding[0] for row in rows] == list(range(len(texts)))
+    assert all(row.content in text for row, text in zip(rows, texts, strict=True))
+    assert texts[0].startswith("# Rapor\n\n## Bölüm 0")  # nothing above it
+    assert texts[1].startswith("Rapor\n\n## Bölüm 1")
+
+
+def test_nothing_is_saved_while_the_embedding_service_is_down(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("x"))
+
+    for _ in range(MAX_ATTEMPTS):
+        change_job(sessions, job_id, available_at=func.now())
+        run(job_id, embedder=RecordingEmbedder(EmbeddingUnavailableError()))
+
+    job, document, pages = load(sessions, job_id)
+    assert (job.status, job.error_code) == ("failed", "embedding_unavailable")
+    assert (document.status, pages) == ("failed", [])
+
+
+def test_preparing_for_search_is_visible(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("x", "y"))
+    seen: list[object] = []
+
+    class LookingEmbedder(RecordingEmbedder):
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            _, document, _ = load(sessions, job_id)
+            with sessions() as session:
+                seen.append(summarize([document], session)[0].progress)
+            return super().embed(texts)
+
+    run(job_id, embedder=LookingEmbedder())
+
+    assert seen == [Progress(stage="embedding", pages_done=2, pages_total=2)]

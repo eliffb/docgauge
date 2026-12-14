@@ -39,6 +39,8 @@ services:
       DOCGAUGE_PROXY_SECRET: &proxy-secret dev-only-proxy-secret-change-me-in-any-real-deployment
       DOCGAUGE_STORAGE_DIR: /data/storage
       DOCGAUGE_LOG_FORMAT: json
+      DOCGAUGE_INFERENCE_URL: http://inference:8000
+      DOCGAUGE_EMBEDDING_MODEL: &embedding-model BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181
     command: ["alembic", "upgrade", "head"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -62,9 +64,26 @@ services:
     environment: *backend-env
     volumes: *storage
     command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "2"]
-    depends_on: &worker-depends
+    depends_on:
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      inference: { condition: service_healthy }
+
+  # Turns text into vectors. The first start downloads the model (2.3 GB); until that is done,
+  # uploads are accepted but wait for the worker.
+  inference:
+    image: docgauge-inference
+    build: ./inference
+    environment:
+      EMBEDDING_MODEL: *embedding-model
+    volumes: ["model-cache:/models"]
+    ports: ["127.0.0.1:8100:8000"] # for an API that runs outside Docker
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 1h
 
   web:
     image: docgauge-frontend
@@ -82,9 +101,12 @@ services:
     build: ./backend
     environment: *backend-env
     command: ["celery", "-A", "app.workers.celery_app", "beat", "-s", "/tmp/celerybeat-schedule"]
-    depends_on: *worker-depends
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   storage-data:
   postgres-data:
+  model-cache:
   redis-data:

@@ -1,5 +1,6 @@
 import time
 from datetime import timedelta
+from itertools import batched
 from typing import Any
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from app.modules.documents.chunker import Chunk, chunk_pages
 from app.modules.documents.config import hash_config
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage, ParseError
 from app.modules.documents.service import Dispatch
+from app.modules.providers.embedding import Embedder, EmbeddingUnavailableError
 from app.storage import Storage
 
 log = structlog.get_logger()
@@ -22,6 +24,13 @@ RETRY_BASE_DELAY = timedelta(seconds=30)
 RESEND_AFTER = timedelta(minutes=10)
 SWEEP_LIMIT = 500
 PROGRESS_INTERVAL_SECONDS = 1.0
+# A search may have to wait for one request of a worker. Four texts take 2 to 4 seconds on a CPU.
+EMBED_BATCH = 4
+
+
+def embedded_text(chunk: Chunk) -> str:
+    """The headings say what a sentence such as "It rose by 12%" is about."""
+    return "\n\n".join(filter(None, [" > ".join(chunk.heading_path), chunk.content]))
 
 
 class LeaseLostError(Exception):
@@ -35,6 +44,7 @@ class DocumentProcessor:
         sessions: sessionmaker[Session],
         storage: Storage,
         parser: DocumentParser,
+        embedder: Embedder,
         config: dict[str, Any],
         lease: timedelta,
         max_attempts: int,
@@ -42,6 +52,7 @@ class DocumentProcessor:
         self._sessions = sessions
         self._storage = storage
         self._parser = parser
+        self._embedder = embedder
         self._config = config
         self._lease = lease
         self._max_attempts = max_attempts
@@ -68,15 +79,28 @@ class DocumentProcessor:
                     raise LeaseLostError
                 pages = self._extract(job, key)
                 chunks = chunk_pages(pages)
-                self._save(job, pages, chunks)
+                embeddings = self._embed(job, chunks, page_count=len(pages))
+                self._save(job, pages, chunks, embeddings)
             except LeaseLostError:
                 log.warning("job_lease_lost")
             except ParseError as exc:
                 log.info("job_failed", error_code=exc.code)
                 self._fail(job, code=exc.code, message=exc.message)
+            except EmbeddingUnavailableError:
+                log.warning("embedding_unavailable")
+                self._retry_or_fail(
+                    job,
+                    code="embedding_unavailable",
+                    message="The service that prepares the text for search did not respond.",
+                )
             except Exception:
                 log.exception("job_error")
-                self._retry_or_fail(job)
+                # Details stay in the log. The stored message is shown to the user.
+                self._retry_or_fail(
+                    job,
+                    code="internal_error",
+                    message="Processing failed because of an internal error.",
+                )
             else:
                 log.info(
                     "job_succeeded",
@@ -101,14 +125,27 @@ class DocumentProcessor:
                     reported_at = time.monotonic()
         return pages
 
-    def _report(self, job: ClaimedJob, *, done: int, total: int) -> None:
+    def _embed(self, job: ClaimedJob, chunks: list[Chunk], *, page_count: int) -> list[list[float]]:
+        embeddings: list[list[float]] = []
+        for batch in batched(chunks, EMBED_BATCH):
+            self._report(job, stage="embedding", done=page_count, total=page_count)
+            embeddings += self._embedder.embed([embedded_text(chunk) for chunk in batch])
+        return embeddings
+
+    def _report(self, job: ClaimedJob, *, done: int, total: int, stage: str = "extracting") -> None:
         with self._sessions.begin() as session:
             if not JobRepository(session).renew(
-                job, lease=self._lease, pages_done=done, pages_total=total
+                job, lease=self._lease, stage=stage, pages_done=done, pages_total=total
             ):
                 raise LeaseLostError
 
-    def _save(self, job: ClaimedJob, pages: list[ParsedPage], chunks: list[Chunk]) -> None:
+    def _save(
+        self,
+        job: ClaimedJob,
+        pages: list[ParsedPage],
+        chunks: list[Chunk],
+        embeddings: list[list[float]],
+    ) -> None:
         """Result and job status in one transaction: both are visible, or neither."""
         with self._sessions.begin() as session:
             # First, because it locks the job row and proves that the job is still ours.
@@ -143,6 +180,7 @@ class DocumentProcessor:
                     }
                     for chunk in chunks
                 ],
+                embeddings=embeddings,
             )
             documents.set_status(job.document_id, "ready", page_count=len(pages))
 
@@ -151,9 +189,7 @@ class DocumentProcessor:
             if JobRepository(session).fail(job, code=code, message=message):
                 DocumentRepository(session).set_status(job.document_id, "failed")
 
-    def _retry_or_fail(self, job: ClaimedJob) -> None:
-        # Details stay in the log. The stored message is shown to the user.
-        code, message = "internal_error", "Processing failed because of an internal error."
+    def _retry_or_fail(self, job: ClaimedJob, *, code: str, message: str) -> None:
         if job.attempt >= self._max_attempts:
             self._fail(job, code=code, message=message)
             return

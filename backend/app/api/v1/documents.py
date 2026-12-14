@@ -29,6 +29,7 @@ ExtractionMethod = Literal["native", "ocr", "none"]
 
 
 class Progress(BaseModel):
+    stage: Literal["extracting", "embedding"]
     pages_done: int
     pages_total: int
 
@@ -84,7 +85,13 @@ def summarize(documents: list[Document], db: Session) -> list[DocumentSummary]:
         summary = DocumentSummary.model_validate(document)
         job = running.get(document.id)
         if job is not None and job.pages_total is not None:
-            summary.progress = Progress(pages_done=job.pages_done, pages_total=job.pages_total)
+            summary.progress = Progress.model_validate(
+                {
+                    "stage": job.stage,
+                    "pages_done": job.pages_done,
+                    "pages_total": job.pages_total,
+                }
+            )
         result.append(summary)
     return result
 
