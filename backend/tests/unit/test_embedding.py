@@ -83,3 +83,18 @@ def test_a_service_that_hangs_is_not_asked_again(slept: list[float]) -> None:
     with pytest.raises(EmbeddingUnavailableError):
         embedder(hang).embed(["x"])
     assert slept == []
+
+
+def test_a_waiting_user_gets_an_error_at_once(slept: list[float]) -> None:
+    def refuse(_: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("refused")
+
+    impatient = InferenceEmbedder(
+        url="http://inference",
+        model="m@1",
+        retry_delays=(),
+        transport=httpx2.MockTransport(refuse),
+    )
+    with pytest.raises(EmbeddingUnavailableError):
+        impatient.embed(["x"])
+    assert slept == []

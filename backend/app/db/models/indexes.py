@@ -2,8 +2,8 @@ from typing import Any
 from uuid import UUID
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CHAR, CheckConstraint, ForeignKey, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy import CHAR, CheckConstraint, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models.base import Base, CreatedAt, UuidPk
@@ -27,11 +27,15 @@ class DocumentIndex(Base):
     """
 
     __tablename__ = "document_indexes"
-    __table_args__ = (UniqueConstraint("document_id", "pipeline_config_id"),)
+    __table_args__ = (
+        UniqueConstraint("document_id", "pipeline_config_id"),
+        CheckConstraint("language IN ('turkish', 'english', 'simple')", name="language"),
+    )
 
     id: Mapped[UuidPk]
     document_id: Mapped[UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
     pipeline_config_id: Mapped[UUID] = mapped_column(ForeignKey("pipeline_configs.id"), index=True)
+    language: Mapped[str] = mapped_column(String(20))  # text search configuration of PostgreSQL
     created_at: Mapped[CreatedAt]
 
 
@@ -51,6 +55,8 @@ class DocumentChunk(Base):
     heading_path: Mapped[list[str]] = mapped_column(ARRAY(Text))
     page_start: Mapped[int]
     page_end: Mapped[int]
+    # Word stems of the headings and the content, see app/db/full_text.py.
+    search_vector: Mapped[Any] = mapped_column(TSVECTOR)
 
 
 class ChunkEmbedding1024(Base):

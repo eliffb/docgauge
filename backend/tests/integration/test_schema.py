@@ -83,7 +83,16 @@ def test_deleting_a_document_removes_everything_made_from_it(
     indexes.replace(
         document_id=document.id,
         pipeline_config_id=indexes.ensure_config(config_hash="c" * 64, config={}),
-        chunks=[{"content": "x", "heading_path": [], "page_start": 1, "page_end": 1}],
+        language="simple",
+        chunks=[
+            {
+                "content": "x",
+                "heading_path": [],
+                "page_start": 1,
+                "page_end": 1,
+                "search_text": "x",
+            }
+        ],
         embeddings=[[0.0] * 1024],
     )
 

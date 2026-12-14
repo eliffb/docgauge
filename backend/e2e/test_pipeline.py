@@ -140,3 +140,15 @@ def test_repeated_messages_are_harmless(api: Api) -> None:
     assert after == ready
     assert after["latest_job"]["attempts"] == 1
     assert [page["page_number"] for page in api.pages(document["id"])] == [1, 2]
+
+
+def test_uploaded_document_can_be_searched(api: Api) -> None:
+    """The stack runs a fake model that compares words, so this is about the way through it."""
+    word = f"kelime{uuid4().hex[:12]}"
+    document = api.upload(text_pdf("Bir konu", f"Aranan {word.upper()} burada"))
+    api.wait_for_status(document["id"], "ready", seconds=60)
+
+    for mode in ("dense", "sparse", "hybrid"):
+        best = api.search(f"{word} nerede?", mode=mode)["hits"][0]["chunk"]
+        assert best["document_id"] == document["id"], mode
+        assert word.upper() in best["content"]

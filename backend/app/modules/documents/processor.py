@@ -12,6 +12,7 @@ from app.db.repositories.indexes import IndexRepository
 from app.db.repositories.jobs import ClaimedJob, JobRepository
 from app.modules.documents.chunker import Chunk, chunk_pages
 from app.modules.documents.config import hash_config
+from app.modules.documents.language import detect_language
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage, ParseError
 from app.modules.documents.service import Dispatch
 from app.modules.providers.embedding import Embedder, EmbeddingUnavailableError
@@ -28,7 +29,7 @@ PROGRESS_INTERVAL_SECONDS = 1.0
 EMBED_BATCH = 4
 
 
-def embedded_text(chunk: Chunk) -> str:
+def search_text(chunk: Chunk) -> str:
     """The headings say what a sentence such as "It rose by 12%" is about."""
     return "\n\n".join(filter(None, [" > ".join(chunk.heading_path), chunk.content]))
 
@@ -129,7 +130,7 @@ class DocumentProcessor:
         embeddings: list[list[float]] = []
         for batch in batched(chunks, EMBED_BATCH):
             self._report(job, stage="embedding", done=page_count, total=page_count)
-            embeddings += self._embedder.embed([embedded_text(chunk) for chunk in batch])
+            embeddings += self._embedder.embed([search_text(chunk) for chunk in batch])
         return embeddings
 
     def _report(self, job: ClaimedJob, *, done: int, total: int, stage: str = "extracting") -> None:
@@ -171,12 +172,14 @@ class DocumentProcessor:
                 pipeline_config_id=indexes.ensure_config(
                     config_hash=hash_config(self._config), config=self._config
                 ),
+                language=detect_language(page.text for page in pages),
                 chunks=[
                     {
                         "content": chunk.content,
                         "heading_path": list(chunk.heading_path),
                         "page_start": chunk.page_start,
                         "page_end": chunk.page_end,
+                        "search_text": search_text(chunk),
                     }
                     for chunk in chunks
                 ],

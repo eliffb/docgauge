@@ -3,13 +3,14 @@ import json
 from typing import Any
 
 from app.config import get_settings
+from app.db import full_text
 from app.modules.documents import chunker
 from app.modules.documents.parsers.docling import DoclingParser
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import OCR_BELOW_CHARS, OCR_DPI, PdfiumParser
 
-# Raise it whenever embedded_text in processor.py changes.
-EMBEDDED_TEXT_VERSION = "1"
+# Raise it whenever search_text in processor.py changes.
+SEARCH_TEXT_VERSION = "1"
 
 
 def pipeline_config() -> dict[str, Any]:
@@ -31,7 +32,9 @@ def pipeline_config() -> dict[str, Any]:
             "min_chars": chunker.MIN_CHARS,
             "overlap_chars": chunker.OVERLAP_CHARS,
         },
-        "embedding": {"model": get_settings().embedding_model, "text": EMBEDDED_TEXT_VERSION},
+        "search_text": {"version": SEARCH_TEXT_VERSION},
+        "embedding": {"model": get_settings().embedding_model},
+        "full_text": {"version": full_text.VERSION},
     }
 
 

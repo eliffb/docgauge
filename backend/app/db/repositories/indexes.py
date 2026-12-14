@@ -1,10 +1,11 @@
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import Text, bindparam, delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.db.full_text import to_search_vector
 from app.db.models import ChunkEmbedding1024, DocumentChunk, DocumentIndex, PipelineConfig
 
 
@@ -30,10 +31,14 @@ class IndexRepository:
         *,
         document_id: UUID,
         pipeline_config_id: UUID,
+        language: str,
         chunks: list[dict[str, Any]],
         embeddings: list[list[float]],
     ) -> None:
-        """One embedding per chunk. Indexes made with other configurations stay."""
+        """Every chunk needs a "search_text" and has one embedding.
+
+        Indexes made with other configurations stay.
+        """
         self._session.execute(
             delete(DocumentIndex).where(
                 DocumentIndex.document_id == document_id,
@@ -42,14 +47,18 @@ class IndexRepository:
         )
         index_id = self._session.scalars(
             insert(DocumentIndex)
-            .values(document_id=document_id, pipeline_config_id=pipeline_config_id)
+            .values(
+                document_id=document_id, pipeline_config_id=pipeline_config_id, language=language
+            )
             .returning(DocumentIndex.id)
         ).one()
         if not chunks:
             return
         ids = [uuid4() for _ in chunks]
         self._session.execute(
-            insert(DocumentChunk),
+            insert(DocumentChunk).values(
+                search_vector=to_search_vector(language, bindparam("search_text", type_=Text))
+            ),
             [
                 {"id": id_, "document_index_id": index_id, "chunk_index": number, **chunk}
                 for number, (id_, chunk) in enumerate(zip(ids, chunks, strict=True))

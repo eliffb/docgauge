@@ -24,6 +24,7 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.NotAPdfError: 415,
     errors.InvalidCursorError: 400,
     errors.UploadConflictError: 409,
+    errors.SearchUnavailableError: 503,
 }
 
 

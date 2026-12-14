@@ -1,4 +1,5 @@
 import time
+from collections.abc import Sequence
 from typing import Protocol
 
 import httpx2
@@ -11,7 +12,8 @@ log = structlog.get_logger()
 DIMENSIONS = 1024
 # A text takes up to a second on a CPU. The limit only catches a service that hangs, and
 # must stay below the lease of a job.
-TIMEOUT = httpx2.Timeout(60, connect=5)
+TIMEOUT_SECONDS = 60
+CONNECT_TIMEOUT_SECONDS = 5
 # Short interruptions, such as a restart, must not throw away minutes of OCR.
 RETRY_DELAYS = (1, 2, 4, 8, 15)
 
@@ -34,9 +36,19 @@ class _Answer(BaseModel):
 class InferenceEmbedder:
     """Uses the service in /inference."""
 
-    def __init__(self, *, url: str, model: str, transport: httpx2.BaseTransport | None = None):
+    def __init__(
+        self,
+        *,
+        url: str,
+        model: str,
+        timeout_seconds: float = TIMEOUT_SECONDS,
+        retry_delays: Sequence[float] = RETRY_DELAYS,
+        transport: httpx2.BaseTransport | None = None,
+    ) -> None:
         self._url = url
         self._model = model
+        self._timeout = httpx2.Timeout(timeout_seconds, connect=CONNECT_TIMEOUT_SECONDS)
+        self._retry_delays = retry_delays
         self._transport = transport  # only for tests
 
     def embed(self, texts: list[str]) -> list[list[float]]:
@@ -52,9 +64,9 @@ class InferenceEmbedder:
         return answer.embeddings
 
     def _post(self, body: dict[str, list[str]]) -> httpx2.Response:
-        for delay in (*RETRY_DELAYS, None):
+        for delay in (*self._retry_delays, None):
             try:
-                with httpx2.Client(timeout=TIMEOUT, transport=self._transport) as client:
+                with httpx2.Client(timeout=self._timeout, transport=self._transport) as client:
                     return client.post(f"{self._url}/embed", json=body)
             except httpx2.TimeoutException as exc:
                 raise EmbeddingUnavailableError from exc

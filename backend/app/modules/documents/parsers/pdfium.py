@@ -1,6 +1,5 @@
 import math
 import re
-import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,14 +7,12 @@ from pathlib import Path
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
+from app.core.text import clean_text
 from app.modules.documents.parsers.base import ParsedPage, ParseError
 from app.modules.documents.parsers.ocr import GrayImage, OcrEngine
 
 # PDFium marks a hyphen at the end of a line with one of these instead of "-".
 _LINE_END_HYPHEN = re.compile(r"[\x02￾]")
-# PostgreSQL text cannot hold NUL, and other control characters only add noise.
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f￿]")
-
 
 # A page with an image and less text than this may be a scan with only a stamped page number.
 OCR_BELOW_CHARS = 20
@@ -25,12 +22,8 @@ MAX_PIXELS = 40_000_000
 POINTS_PER_INCH = 72
 
 
-def clean_text(raw: str) -> str:
-    text = raw.replace("\r\n", "\n").replace("\r", "\n")
-    text = _LINE_END_HYPHEN.sub("-", text)
-    text = _CONTROL.sub("", text)
-    # One form for letters such as "ş", which a PDF may store as "s" plus a cedilla.
-    return unicodedata.normalize("NFC", text)
+def clean_pdf_text(raw: str) -> str:
+    return clean_text(_LINE_END_HYPHEN.sub("-", raw))
 
 
 @contextmanager
@@ -103,7 +96,7 @@ class PdfiumParser:
 def _native_text(page: pdfium.PdfPage) -> str:
     text_page = page.get_textpage()
     try:
-        return clean_text(text_page.get_text_bounded())
+        return clean_pdf_text(text_page.get_text_bounded())
     finally:
         text_page.close()
 

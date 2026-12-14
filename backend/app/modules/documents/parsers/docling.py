@@ -11,7 +11,7 @@ from app.modules.documents.parsers.base import ParsedPage
 from app.modules.documents.parsers.ocr import PAGE_TIMEOUT_SECONDS, OcrEngine, TesseractOcr
 from app.modules.documents.parsers.pdfium import (
     PdfiumParser,
-    clean_text,
+    clean_pdf_text,
     open_pdf,
     read_page,
 )
@@ -70,7 +70,7 @@ class DoclingParser:
         items = [item for item, _ in document.iterate_items()]
         return ParsedPage(
             page_number,
-            clean_text(
+            clean_pdf_text(
                 document.export_to_markdown(
                     page_no=page_number,
                     escape_html=False,
@@ -82,7 +82,7 @@ class DoclingParser:
             layout={
                 "format": "markdown",
                 "headings": [
-                    {"level": getattr(item, "level", 0), "text": clean_text(item.text)}
+                    {"level": getattr(item, "level", 0), "text": clean_pdf_text(item.text)}
                     for item in items
                     if isinstance(item, SectionHeaderItem | TitleItem)
                 ],

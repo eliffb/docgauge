@@ -7,7 +7,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 from app.modules.documents.parsers.base import ParseError
 from app.modules.documents.parsers.ocr import GrayImage, TesseractOcr
-from app.modules.documents.parsers.pdfium import MAX_PIXELS, PdfiumParser, clean_text
+from app.modules.documents.parsers.pdfium import MAX_PIXELS, PdfiumParser, clean_pdf_text
 from tests.pdfs import CORRUPTED_PDF, scanned_pdf, text_pdf
 
 
@@ -120,7 +120,7 @@ def test_missing_file_is_not_reported_as_a_bad_pdf(parser: PdfiumParser, tmp_pat
         list(parser.parse(tmp_path / "missing.pdf"))
 
 
-def test_clean_text() -> None:
-    assert clean_text("a\x00b\r\nc\rd\te") == "ab\nc\nd\te"
-    assert clean_text("docu\ufffe\r\nment") == "docu-\nment"
-    assert clean_text("s\u0327") == "ş"
+def test_clean_pdf_text() -> None:
+    assert clean_pdf_text("a\x00b\r\nc\rd\te") == "ab\nc\nd\te"
+    assert clean_pdf_text("docu\ufffe\r\nment") == "docu-\nment"
+    assert clean_pdf_text("s\u0327") == "ş"

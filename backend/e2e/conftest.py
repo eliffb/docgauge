@@ -78,6 +78,13 @@ class Api:
 
         return wait_until(check, seconds=seconds, what=f"document is {status}")
 
+    def search(self, query: str, **options: Any) -> Any:
+        response = self.request(
+            "POST", f"/workspaces/{self._workspace_id}/search", json={"query": query, **options}
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
     def pages(self, document_id: str) -> list[dict[str, Any]]:
         pages: list[dict[str, Any]] = []
         next_page: int | None = 1

@@ -5,6 +5,7 @@ The endpoints come from the application itself, so a new one is checked without 
 
 from collections.abc import Callable
 from io import BytesIO
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -37,8 +38,12 @@ def call(
 ) -> tuple[int, object]:
     method, path = endpoint
     # A path parameter that is not in ids raises KeyError: add it to the fixture below.
-    files = {"file": ("a.pdf", text_pdf("new"), "application/pdf")} if method == "POST" else None
-    response = client.request(method, path.format(**ids), headers=headers, files=files)
+    body: dict[str, Any] = {}
+    if path.endswith("/search"):
+        body = {"json": {"query": "x", "mode": "sparse"}}
+    elif method == "POST":
+        body = {"files": {"file": ("a.pdf", text_pdf("new"), "application/pdf")}}
+    response = client.request(method, path.format(**ids), headers=headers, **body)
     is_json = "json" in response.headers.get("content-type", "") and response.content
     return response.status_code, response.json() if is_json else None
 

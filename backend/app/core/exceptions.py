@@ -53,6 +53,11 @@ class InvalidCursorError(DomainError):
     message = "The cursor is not valid."
 
 
+class SearchUnavailableError(DomainError):
+    code = "search_unavailable"
+    message = "Search is not available right now. Try again in a minute."
+
+
 class UploadConflictError(DomainError):
     code = "upload_conflict"
     message = "The same file was being deleted. Try again."

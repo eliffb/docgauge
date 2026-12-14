@@ -304,8 +304,8 @@ CREATE INDEX ix_jobs_sweep ON processing_jobs (status, available_at);
 | M | Tablo | Önemli alan ve kısıtlar |
 |---|---|---|
 | M2 | `pipeline_configs` | `config_hash` UNIQUE, `config` JSONB |
-| M2 | `document_indexes` | `document_id`, `pipeline_config_id`; UNIQUE(ikisi). Durum alanı yok: job sonucuyla aynı transaction'da yazılır, satır varsa indeks tamdır |
-| M2 | `document_chunks` | `document_index_id`, `chunk_index`, `content`, `heading_path`, `page_start`, `page_end`, `search_vector` (Gün 17); UNIQUE(`document_index_id`, `chunk_index`) |
+| M2 | `document_indexes` | `document_id`, `pipeline_config_id`, `language`; UNIQUE(ikisi). Durum alanı yok: job sonucuyla aynı transaction'da yazılır, satır varsa indeks tamdır |
+| M2 | `document_chunks` | `document_index_id`, `chunk_index`, `content`, `heading_path`, `page_start`, `page_end`, `search_vector`; UNIQUE(`document_index_id`, `chunk_index`) |
 | M2 | `chunk_embeddings_1024` | `chunk_id` PK, `embedding vector(1024)` |
 | M3 | `conversations`, `messages` | Mesajda `citations`, `usage`, `retrieval_trace`, `prompt_version` |
 | M3 | `model_configs` | `provider`, `model_name`, `params`, `secret_ref` (yalnızca ortam değişkeninin **adı**) |
@@ -373,7 +373,8 @@ pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te öl�
 | Rerank | `BAAI/bge-reranker-v2-m3`, ilk 30'dan 5'e |
 
 - PostgreSQL `ts_rank_cd` **BM25 değildir**. README ve raporlarda "Postgres FTS" yazılır.
-- Full-text dili belgeye göre `turkish`, `english` veya `simple` seçilir.
+- Full-text dili belgeye göre `turkish`, `english` veya `simple` seçilir. Türkçe `I/ı` dönüşümü ayrıca yapılır, soru ile belge aynı adımlardan geçer.
+- 14 soruluk ilk denemede dense (MRR 0,95) hibritin (0,86) önündeydi. Sorular az ve tek belgeden; varsayılan mod Gün 21'deki ölçümle seçilecek.
 - Yetki filtresi (`workspace_id`) retrieval SQL'inin içindedir, sonradan uygulanmaz.
 - 6 GB VRAM'e LLM, embedding ve reranker birlikte sığmayabilir. Varsayılan: LLM GPU'da, `inference` CPU'da. CPU'da ölçülen hız parça başına 0,6 saniye (500 sayfa yaklaşık 13 dakika). M4'teki toplu indekslemede bu yavaş kalırsa `inference` için GPU imajı eklenir.
 
@@ -408,7 +409,7 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
 | M1 | `POST /auth/login` | 8 saatlik token; 15 dakikada hesap başına 10, adres başına 100 hatalı denemeden sonra `429` |
-| M2 | `POST /retrieval/search` | Adım adım skorlarla |
+| M2 | `POST /workspaces/{wid}/search` | Adım adım skorlarla; `mode`: `hybrid`, `dense`, `sparse` |
 | M3 | `POST /chat`, `GET /conversations`, `GET /conversations/{id}` | Chat SSE |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
 | M4 | `POST /datasets`, `POST /datasets/{id}/cases:import`, `POST /datasets/{id}/publish` | JSONL import |
@@ -511,11 +512,11 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 
 - [x] **Gün 15, Chunking:** `pipeline_configs`, `document_indexes`, `document_chunks` tabloları, chunker, worker'a bağlama
 - [x] **Gün 16, Embedding:** `inference` servisi (`/embed`, `bge-m3`), `chunk_embeddings_1024`, worker'da embedding adımı
-- [ ] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /retrieval/search`
+- [x] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /workspaces/{wid}/search`
 - [ ] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
 - [ ] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
 - [ ] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
-- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), belgeler, `v0.2.0`
+- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), sparse sıralama karşılaştırması (`ts_rank_cd`, `ts_rank`, BM25), belgeler, `v0.2.0`
 
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.
 

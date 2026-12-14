@@ -5,8 +5,8 @@ Evidence-grounded document question answering and systematic AI model evaluation
 Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
-> **Status:** v0.1. Documents can be uploaded, processed and read in the browser. Search, question
-> answering and evaluation are planned; see the
+> **Status:** v0.1, working on v0.2. Documents can be uploaded, processed and read in the browser,
+> and searched through the API. Question answering and evaluation are planned; see the
 > [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
 
 ![A scanned Turkish page next to the text that OCR found](docs/images/document.png)
@@ -21,8 +21,9 @@ an answer comes from and to *measure* how good it is, for different models and r
   headings into Markdown.
 - Web app: upload by drag and drop, follow the progress page by page, compare each page with
   its text. Tables are shown as tables.
-- Preparation for search: documents are split at headings and sentences, and every part gets a
-  [bge-m3](https://huggingface.co/BAAI/bge-m3) embedding. The search itself is the next step.
+- Hybrid search (API): by meaning with [bge-m3](https://huggingface.co/BAAI/bge-m3) embeddings, also
+  across Turkish and English, and by words with PostgreSQL full-text search. Every hit shows where
+  each of the two searches ranked it.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -44,6 +45,7 @@ flowchart LR
     worker -->|claim job, save pages| db
     worker -->|read PDF| files
     worker -->|texts| inference[Inference<br>bge-m3]
+    api -->|questions| inference
     beat[Beat] -.->|every 30 s:<br>recover stuck jobs| redis
 ```
 
@@ -57,6 +59,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 5: The browser talks only to the web server](docs/adr/0005-backend-for-frontend.md)
 - [ADR 6: Docling as an optional second parser](docs/adr/0006-docling-optional.md)
 - [ADR 7: Embeddings come from a separate service](docs/adr/0007-inference-service.md)
+- [ADR 8: Hybrid search inside PostgreSQL](docs/adr/0008-hybrid-search.md)
 
 ## Run it
 
@@ -90,6 +93,8 @@ AUTH="Authorization: Bearer <token>"
 curl -H "$AUTH" -F "file=@report.pdf" $API/workspaces/<workspace>/documents
 curl -H "$AUTH" $API/documents/<document id>          # status: uploaded, processing, ready, failed
 curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
+curl -H "$AUTH" -H "Content-Type: application/json" $API/workspaces/<workspace>/search \
+  -d '{"query": "How much does the cloud cost?", "limit": 5}'
 ```
 
 | Endpoint (under `/api/v1`) | |
@@ -97,6 +102,7 @@ curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
 | `POST /auth/login` | Email and password for an access token |
 | `POST /workspaces/{id}/documents` | Upload a PDF: `202`, or `200` if the workspace already has it |
 | `GET /workspaces/{id}/documents` | List, newest first; filter by `status` |
+| `POST /workspaces/{id}/search` | Parts of the documents that fit a question, with page numbers |
 | `GET /documents/{id}` | Details with the latest job |
 | `GET /documents/{id}/pages` | Page texts |
 | `GET /documents/{id}/file` | Original PDF, with `Range` support |
