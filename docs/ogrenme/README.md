@@ -9,5 +9,7 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 3: Dosya yükleme](gun-03-dosya-yukleme.md) | Streaming, middleware, path traversal, adapter, atomik yazma, problem+json, cursor |
 | [Gün 4: PDF işleme](gun-04-pdf-isleme.md) | PDF yapısı, parser, generator, Unicode, kalıcı ve geçici hata, process, hash |
 | [Gün 5: Worker ve dayanıklılık](gun-05-worker-ve-dayaniklilik.md) | Kuyruk, Celery, lease, fencing token, idempotency, backoff, yapılandırılmış log |
+| [Gün 6: Dayanıklılık testleri](gun-06-dayaniklilik-testleri.md) | Yetki testi, mutation testing, HTTP Range, 409, connection pool, hata enjeksiyonu, TCP ve kilitler |
+| [Gün 7: Uçtan uca test ve belgeler](gun-07-uctan-uca-test-ve-belgeler.md) | Test piramidi, e2e, flaky test, Compose override, CI, ADR, README |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

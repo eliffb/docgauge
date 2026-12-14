@@ -2,8 +2,44 @@
 
 Evidence-grounded document question answering and systematic AI model evaluation.
 
-> **Status:** early development. PDFs can be uploaded and are processed in the background into page texts; OCR, search and the UI are next.
-> See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish) for the roadmap.
+Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
+an answer comes from and to *measure* how good it is, for different models and retrieval settings.
+
+> **Status:** early development. The ingestion pipeline below works and is tested end to end.
+> OCR, search, question answering, evaluation and the UI are planned; see the
+> [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
+
+## What works today
+
+- Upload PDFs (checked by content, size-limited, stored once per workspace even when uploaded
+  twice at the same moment).
+- Background extraction of page texts, with a specific error code for corrupted, encrypted or
+  oversized documents.
+- Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
+  a running stack on every push.
+- Workspaces are isolated. A test reads the list of endpoints from the application and checks
+  each one with another user's token.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    client([Client]) -->|HTTP + JWT| api[API<br>FastAPI]
+    api -->|documents, jobs| db[(PostgreSQL<br>source of truth)]
+    api -->|original PDF| files[(File storage)]
+    api -.->|job id| redis[(Redis<br>queue)]
+    redis -.->|job id| worker[Worker<br>Celery]
+    worker -->|claim job, save pages| db
+    worker -->|read PDF| files
+    beat[Beat] -.->|every 30 s:<br>recover stuck jobs| redis
+```
+
+A queue message only says "look at this job". The job itself is a PostgreSQL row that a worker
+claims with a lease, so lost or repeated messages do no harm. Decisions and their trade-offs:
+
+- [ADR 1: Modular monolith](docs/adr/0001-modular-monolith.md)
+- [ADR 2: Jobs live in PostgreSQL, not in the queue](docs/adr/0002-jobs-in-postgresql.md)
+- [ADR 3: pypdfium2 for PDF text](docs/adr/0003-pypdfium2.md)
 
 ## Run it
 
@@ -22,9 +58,28 @@ Create a development user, workspace and access token:
 docker compose exec api python -m app.cli seed-dev
 ```
 
-In the API docs, click **Authorize**, paste the token, and call `GET /api/v1/me`. With the
-workspace id, upload a PDF to `POST /api/v1/workspaces/{workspace_id}/documents` and follow it with
-`GET /api/v1/documents/{document_id}`.
+In the API docs, click **Authorize** and paste the token. Or use a terminal (Bash; in Windows
+PowerShell the syntax for variables differs and the command is `curl.exe`):
+
+```bash
+API=http://127.0.0.1:8000/api/v1
+AUTH="Authorization: Bearer <token>"
+
+curl -H "$AUTH" -F "file=@report.pdf" $API/workspaces/<workspace>/documents
+curl -H "$AUTH" $API/documents/<document id>          # status: uploaded, processing, ready, failed
+curl -H "$AUTH" "$API/documents/<document id>/pages?from_page=1&limit=20"
+```
+
+| Endpoint (under `/api/v1`) | |
+|---|---|
+| `POST /workspaces/{id}/documents` | Upload a PDF: `202`, or `200` if the workspace already has it |
+| `GET /workspaces/{id}/documents` | List, newest first; filter by `status` |
+| `GET /documents/{id}` | Details with the latest job |
+| `GET /documents/{id}/pages` | Page texts |
+| `GET /documents/{id}/file` | Original PDF, with `Range` support |
+| `POST /documents/{id}/process` | Try a failed document again |
+| `DELETE /documents/{id}` | Delete the document and its file |
+| `GET /jobs/{id}` | State, attempts and error of a job |
 
 ## Develop
 
@@ -53,6 +108,20 @@ uv run mypy
 uv run lint-imports
 uv run pytest                       # needs postgres and redis running
 uv run pytest -m "not integration"  # no services needed
+```
+
+### End-to-end tests
+
+They stop and kill containers, so they use a separate Compose project with its own data
+(`docgauge-e2e`, API on port 18000). From the repository root:
+
+```powershell
+$files = "-f", "docker-compose.yml", "-f", "docker-compose.e2e.yml"
+docker compose @files up -d --build
+cd backend
+uv run pytest e2e
+cd ..
+docker compose @files down -v   # removes only the docgauge-e2e containers and data
 ```
 
 ## License

@@ -12,7 +12,12 @@ def get_engine() -> Engine:
     return create_engine(
         str(get_settings().database_url),
         pool_pre_ping=True,
-        connect_args={"connect_timeout": 3},
+        connect_args={
+            "connect_timeout": 3,
+            # If a worker's machine disappears in the middle of a transaction, PostgreSQL does
+            # not notice for hours and keeps the job row locked. This ends such transactions.
+            "options": "-c idle_in_transaction_session_timeout=60s",
+        },
     )
 
 

@@ -1,0 +1,16 @@
+# Changes for the end-to-end tests. They stop and kill containers, so they get their own
+# project (docgauge-e2e) with its own ports and volumes, next to the development stack.
+name: docgauge-e2e
+
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  api:
+    ports: !override ["127.0.0.1:18000:8000"]
+    volumes: !override ["storage-data:/data/storage"]
+  worker:
+    environment:
+      DOCGAUGE_JOB_LEASE_SECONDS: 10 # recover quickly after a killed worker
+    volumes: !override ["storage-data:/data/storage"]

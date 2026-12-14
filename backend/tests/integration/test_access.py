@@ -1,13 +1,11 @@
 from collections.abc import Callable
 from datetime import timedelta
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentMembership
 from app.cli import seed_dev_data
 from app.config import get_settings
 from app.core.security import create_access_token
@@ -19,17 +17,6 @@ pytestmark = pytest.mark.integration
 
 MakeUser = Callable[[], User]
 MakeWorkspace = Callable[[User], Workspace]
-
-
-@pytest.fixture
-def probe(app: FastAPI, client: TestClient) -> TestClient:
-    """A minimal workspace route, until the document endpoints exist."""
-
-    @app.get("/probe/workspaces/{workspace_id}")
-    def _probe(membership: CurrentMembership) -> str:
-        return membership.role
-
-    return client
 
 
 def test_me_lists_only_own_workspaces(
@@ -63,22 +50,6 @@ def test_requests_without_a_valid_token_are_rejected(
         response = client.get("/api/v1/me", headers=headers)
         assert response.status_code == 401
         assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_foreign_workspace_looks_like_a_missing_one(
-    probe: TestClient, make_user: MakeUser, make_workspace: MakeWorkspace
-) -> None:
-    alice, bob = make_user(), make_user()
-    workspace = make_workspace(alice)
-
-    def get(workspace_id: UUID, user: User) -> tuple[int, object]:
-        response = probe.get(f"/probe/workspaces/{workspace_id}", headers=auth_header(user))
-        return response.status_code, response.json()
-
-    assert get(workspace.id, alice) == (200, "owner")
-    foreign, missing = get(workspace.id, bob), get(uuid4(), bob)
-    assert foreign[0] == 404
-    assert foreign == missing
 
 
 def test_document_is_only_found_for_members(

@@ -404,8 +404,8 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `POST /workspaces/{wid}/documents` | Multipart, `202`; tekrar ise `200` |
 | M1 | `GET /workspaces/{wid}/documents` | Durum filtresi, cursor |
 | M1 | `GET`, `DELETE /documents/{id}` | Silme dosyayı da kaldırır |
-| M1 | `GET /documents/{id}/pages`, `GET /documents/{id}/file` | PDF görüntüleyici için |
-| M1 | `POST /documents/{id}/process` | Başarısız işi yeniden başlatır |
+| M1 | `GET /documents/{id}/pages`, `GET /documents/{id}/file` | PDF görüntüleyici için; sayfalar `from_page`/`next_page` ile, dosya `Range` destekli |
+| M1 | `POST /documents/{id}/process` | Yalnızca `failed` belge; yeni job açar, değilse `409` |
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
 | M1 | `POST /auth/login` | Sprint 2 |
@@ -478,17 +478,17 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 **Bitti sayılır:** yüklenen belge kendiliğinden `ready` oluyor.
 
 ### Gün 6: Dayanıklılık testleri
-- [ ] İş sürerken `docker kill` ile worker'ı öldür; iş tekrar alınıp tamamlanıyor, sayfalar çiftlenmiyor
-- [ ] Redis kapalıyken upload; Redis gelince iş tamamlanıyor
-- [ ] Aynı görev mesajı iki kez gönderiliyor; tek sonuç
-- [ ] Workspace izolasyonu: ID alan **her** endpoint için başka kullanıcıyla `404`
-- [ ] `pages`, `file`, `process` ve `jobs` endpoint'leri
+- [x] İş sürerken `docker kill` ile worker'ı öldür; iş tekrar alınıp tamamlanıyor, sayfalar çiftlenmiyor
+- [x] Redis kapalıyken upload; Redis gelince iş tamamlanıyor
+- [x] Aynı görev mesajı iki kez gönderiliyor; tek sonuç
+- [x] Workspace izolasyonu: ID alan **her** endpoint için başka kullanıcıyla `404`
+- [x] `pages`, `file`, `process` ve `jobs` endpoint'leri
 
 ### Gün 7: Birleştirme ve tampon
-- [ ] Compose üzerinde uçtan uca test, CI'a ekleme
-- [ ] README: ne yapar, mimari, kurulum, API örnekleri
-- [ ] İlk ADR'ler: PostgreSQL job kaydı, pypdfium2, modüler monolit
-- [ ] Geciken işler
+- [x] Compose üzerinde uçtan uca test, CI'a ekleme
+- [x] README: ne yapar, mimari, kurulum, API örnekleri
+- [x] İlk ADR'ler: PostgreSQL job kaydı, pypdfium2, modüler monolit
+- [x] Geciken işler
 
 **Sprint kabul senaryosu:** temiz klon → `docker compose up` → `seed-dev` → 100 sayfalık PDF yükle → işleme sırasında worker'ı öldür → belge yine de `ready`, 100 sayfa kaydı var, çift kayıt yok.
 

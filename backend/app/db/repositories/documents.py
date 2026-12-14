@@ -69,6 +69,29 @@ class DocumentRepository:
             )
         )
 
+    def list_pages(self, document_id: UUID, *, from_page: int, limit: int) -> list[DocumentPage]:
+        """Call only after get_for_user has allowed access to the document."""
+        return list(
+            self._session.scalars(
+                select(DocumentPage)
+                .where(
+                    DocumentPage.document_id == document_id, DocumentPage.page_number >= from_page
+                )
+                .order_by(DocumentPage.page_number)
+                .limit(limit)
+            )
+        )
+
+    def reset_failed(self, document_id: UUID) -> bool:
+        """failed -> uploaded. Of several simultaneous calls only one gets True."""
+        updated = self._session.scalar(
+            update(Document)
+            .where(Document.id == document_id, Document.status == "failed")
+            .values(status="uploaded")
+            .returning(Document.id)
+        )
+        return updated is not None
+
     # The methods below are for the worker, which acts on a job and not for a user.
 
     def storage_key(self, document_id: UUID) -> str | None:

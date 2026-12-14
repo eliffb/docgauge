@@ -1,12 +1,16 @@
+from collections.abc import Iterator
+from contextlib import ExitStack
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.api.deps import CurrentMembership, CurrentUser, DbSession
 from app.api.pagination import decode_cursor, encode_cursor
+from app.api.v1.jobs import JobDetail, JobSummary
 from app.config import get_settings
 from app.core.exceptions import DocumentNotFoundError
 from app.db.repositories.documents import DocumentRepository
@@ -33,17 +37,6 @@ class DocumentSummary(BaseModel):
     updated_at: datetime
 
 
-class JobSummary(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    status: Literal["queued", "running", "succeeded", "failed"]
-    stage: str | None
-    attempts: int
-    error_code: str | None
-    error_message: str | None
-
-
 class DocumentDetail(DocumentSummary):
     latest_job: JobSummary | None
 
@@ -56,6 +49,20 @@ class UploadResponse(BaseModel):
 class DocumentList(BaseModel):
     items: list[DocumentSummary]
     next_cursor: str | None
+
+
+class Page(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    page_number: int
+    extracted_text: str
+    extraction_method: Literal["native", "ocr", "none"]
+    char_count: int
+
+
+class PageList(BaseModel):
+    items: list[Page]
+    next_page: int | None
 
 
 def get_dispatch() -> Dispatch:
@@ -76,6 +83,12 @@ def get_document_service(
 
 
 Service = Annotated[DocumentService, Depends(get_document_service)]
+
+
+def get_after_response() -> Iterator[ExitStack]:
+    """Contexts entered here stay open until the whole response has been sent."""
+    with ExitStack() as stack:
+        yield stack
 
 
 @router.post(
@@ -131,6 +144,57 @@ def get_document(document_id: UUID, user: CurrentUser, db: DbSession) -> Documen
         **DocumentSummary.model_validate(document).model_dump(),
         latest_job=JobSummary.model_validate(job) if job else None,
     )
+
+
+@router.get("/documents/{document_id}/pages")
+def list_pages(
+    document_id: UUID,
+    user: CurrentUser,
+    db: DbSession,
+    from_page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> PageList:
+    """Page texts in order. Empty until the document is ready."""
+    documents = DocumentRepository(db)
+    if documents.get_for_user(document_id=document_id, user_id=user.id) is None:
+        raise DocumentNotFoundError
+    rows = documents.list_pages(document_id, from_page=from_page, limit=limit + 1)
+    return PageList(
+        items=[Page.model_validate(row) for row in rows[:limit]],
+        next_page=rows[limit].page_number if len(rows) > limit else None,
+    )
+
+
+@router.get(
+    "/documents/{document_id}/file",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def get_file(
+    document_id: UUID,
+    user: CurrentUser,
+    db: DbSession,
+    storage: Annotated[Storage, Depends(get_storage)],
+    after_response: Annotated[ExitStack, Depends(get_after_response)],
+) -> FileResponse:
+    """The original PDF. Supports Range requests, so a viewer can load it piece by piece."""
+    document = DocumentRepository(db).get_for_user(document_id=document_id, user_id=user.id)
+    if document is None:
+        raise DocumentNotFoundError
+    return FileResponse(
+        after_response.enter_context(storage.local_path(document.storage_key)),
+        media_type="application/pdf",
+        filename=document.filename,
+        content_disposition_type="inline",
+        # nosniff: the browser must never treat an uploaded file as a web page.
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private"},
+    )
+
+
+@router.post("/documents/{document_id}/process", status_code=202)
+def process_document(document_id: UUID, user: CurrentUser, service: Service) -> JobDetail:
+    """Try a failed document again. 409 if it did not fail."""
+    return JobDetail.model_validate(service.reprocess(document_id=document_id, user_id=user.id))
 
 
 @router.delete("/documents/{document_id}", status_code=204)

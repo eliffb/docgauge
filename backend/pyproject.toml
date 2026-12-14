@@ -43,12 +43,12 @@ select = ["E", "F", "I", "UP", "B", "S", "RUF"]
 allowed-confusables = ["ı"]  # Turkish dotless i
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"{tests,e2e}/**" = ["S101", "S105", "S106"]
 "tests/conftest.py" = ["E402", "S105"]  # environment must be set before app imports
 
 [tool.mypy]
 strict = true
-files = ["app", "tests"]
+files = ["app", "tests", "e2e"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

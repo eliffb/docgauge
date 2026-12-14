@@ -11,7 +11,9 @@ from app.db.models import User, WorkspaceMember
 from app.db.repositories.workspaces import WorkspaceRepository
 from app.db.session import get_db
 
-DbSession = Annotated[Session, Depends(get_db)]
+# "function" closes the session before the response is sent. Otherwise a slow file download
+# would keep a database connection busy until its last byte.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 _bearer = HTTPBearer(auto_error=False, description="Access token (JWT)")
 
 

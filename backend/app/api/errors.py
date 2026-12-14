@@ -16,6 +16,8 @@ log = structlog.get_logger()
 
 STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.DocumentNotFoundError: 404,
+    errors.JobNotFoundError: 404,
+    errors.DocumentNotFailedError: 409,
     errors.FileTooLargeError: 413,
     errors.NotAPdfError: 415,
     errors.InvalidCursorError: 400,

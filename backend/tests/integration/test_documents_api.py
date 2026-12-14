@@ -1,21 +1,24 @@
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import func, select
+from sqlalchemy import QueuePool, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.types import Receive, Scope, Send
 
 from app.api.v1.documents import get_dispatch
 from app.config import get_settings
-from app.db.models import Document, ProcessingJob, User, Workspace, WorkspaceMember
+from app.db.models import Document, DocumentPage, ProcessingJob, User, Workspace, WorkspaceMember
 from app.db.repositories.jobs import JobRepository
+from app.db.session import get_engine
 from app.storage.filesystem import FilesystemStorage
-from tests.integration.conftest import auth_header
+from tests.integration.conftest import auth_header, build_document
 from tests.pdfs import text_pdf
 
 pytestmark = pytest.mark.integration
@@ -32,6 +35,16 @@ def upload(
         files={"file": (name, content, "application/pdf")},
         headers=auth_header(user),
     )
+
+
+def add_account(sessions: sessionmaker[Session]) -> tuple[User, Workspace]:
+    """Really committed, for tests where requests run in parallel."""
+    with sessions.begin() as session:
+        user, workspace = User(email="a@example.com"), Workspace(name="W")
+        session.add_all([user, workspace])
+        session.flush()
+        session.add(WorkspaceMember(workspace_id=workspace.id, user_id=user.id))
+    return user, workspace
 
 
 def stored_files(root: Path) -> list[Path]:
@@ -98,11 +111,7 @@ def test_simultaneous_uploads_of_one_file_create_one_document(
     dispatched: list[UUID],
     tmp_path: Path,
 ) -> None:
-    with sessions.begin() as session:
-        user, workspace = User(email="a@example.com"), Workspace(name="W")
-        session.add_all([user, workspace])
-        session.flush()
-        session.add(WorkspaceMember(workspace_id=workspace.id, user_id=user.id))
+    user, workspace = add_account(sessions)
     content = text_pdf("Hello")
 
     with TestClient(app) as client, ThreadPoolExecutor(10) as pool:
@@ -206,30 +215,107 @@ def test_delete_removes_row_and_file(
     assert stored_files(tmp_path) == []
 
 
-def test_other_users_cannot_reach_documents(
+def test_pages_are_listed_in_order(
+    client: TestClient, db: Session, user: User, workspace: Workspace
+) -> None:
+    document = build_document(workspace)
+    db.add(document)
+    db.flush()
+    db.add_all(
+        DocumentPage(
+            document_id=document.id,
+            page_number=n,
+            extracted_text=f"p{n}",
+            extraction_method="native",
+            char_count=2,
+        )
+        for n in (3, 1, 2)
+    )
+    db.flush()
+
+    def get(**params: int) -> tuple[list[str], int | None]:
+        url = f"/api/v1/documents/{document.id}/pages"
+        body = client.get(url, params=params, headers=auth_header(user)).json()
+        return [item["extracted_text"] for item in body["items"]], body["next_page"]
+
+    assert get() == (["p1", "p2", "p3"], None)
+    assert get(limit=2) == (["p1", "p2"], 3)
+    assert get(limit=2, from_page=3) == (["p3"], None)
+    assert get(from_page=99) == ([], None)
+
+
+def test_file_can_be_read_whole_or_in_parts(
     client: TestClient,
     user: User,
     workspace: Workspace,
-    make_user: MakeUser,
     storage: FilesystemStorage,
     dispatched: list[UUID],
-    tmp_path: Path,
 ) -> None:
-    document_id = upload(client, user, workspace.id, text_pdf("Hi")).json()["document"]["id"]
-    stranger = auth_header(make_user())
-    documents_url = f"/api/v1/workspaces/{workspace.id}/documents"
+    content = text_pdf("Hello")
+    uploaded = upload(client, user, workspace.id, content, name="özet.pdf").json()
+    url = f"/api/v1/documents/{uploaded['document']['id']}/file"
 
-    for method, url in (
-        ("GET", f"/api/v1/documents/{document_id}"),
-        ("DELETE", f"/api/v1/documents/{document_id}"),
-        ("GET", documents_url),
-    ):
-        assert client.request(method, url, headers=stranger).status_code == 404
-        assert client.request(method, url).status_code == 401
-    files = {"file": ("a.pdf", text_pdf("x"), "application/pdf")}
-    assert client.post(documents_url, files=files, headers=stranger).status_code == 404
+    whole = client.get(url, headers=auth_header(user))
+    part = client.get(url, headers=auth_header(user) | {"Range": "bytes=0-4"})
 
-    missing = client.get(f"/api/v1/documents/{uuid4()}", headers=stranger)
-    foreign = client.get(f"/api/v1/documents/{document_id}", headers=stranger)
-    assert missing.json() == foreign.json()
-    assert len(stored_files(tmp_path)) == 1
+    assert (whole.status_code, whole.content) == (200, content)
+    assert whole.headers["content-type"] == "application/pdf"
+    assert whole.headers["x-content-type-options"] == "nosniff"
+    assert whole.headers["content-disposition"] == "inline; filename*=utf-8''%C3%B6zet.pdf"
+    assert (part.status_code, part.content) == (206, b"%PDF-")
+
+
+def test_database_connection_is_free_while_a_file_is_sent(
+    app: FastAPI,
+    sessions: sessionmaker[Session],
+    storage: FilesystemStorage,
+    dispatched: list[UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, workspace = add_account(sessions)
+    in_use: list[int] = []
+    send_file = FileResponse.__call__
+
+    async def spy(self: FileResponse, scope: Scope, receive: Receive, send: Send) -> None:
+        pool = get_engine().pool
+        assert isinstance(pool, QueuePool)
+        in_use.append(pool.checkedout())
+        await send_file(self, scope, receive, send)
+
+    monkeypatch.setattr(FileResponse, "__call__", spy)
+    with TestClient(app) as client:
+        uploaded = upload(client, user, workspace.id, text_pdf("Hello")).json()
+        url = f"/api/v1/documents/{uploaded['document']['id']}/file"
+        assert client.get(url, headers=auth_header(user)).status_code == 200
+
+    assert in_use == [0]
+
+
+def test_failed_document_can_be_processed_again_only_once(
+    app: FastAPI,
+    sessions: sessionmaker[Session],
+    storage: FilesystemStorage,
+    dispatched: list[UUID],
+) -> None:
+    user, workspace = add_account(sessions)
+    headers = auth_header(user)
+    with TestClient(app) as client, ThreadPoolExecutor(10) as pool:
+        uploaded = upload(client, user, workspace.id, text_pdf("Hello")).json()
+        url = f"/api/v1/documents/{uploaded['document']['id']}"
+        too_early = client.post(f"{url}/process", headers=headers)
+        assert (too_early.status_code, too_early.json()["code"]) == (409, "document_not_failed")
+
+        with sessions.begin() as session:
+            session.execute(update(ProcessingJob).values(status="failed"))
+            session.execute(update(Document).values(status="failed"))
+        responses = list(
+            pool.map(lambda _: client.post(f"{url}/process", headers=headers), range(10))
+        )
+
+        assert sorted(r.status_code for r in responses) == [202] + [409] * 9
+        (job,) = (r.json() for r in responses if r.status_code == 202)
+        assert (job["status"], job["attempts"]) == ("queued", 0)
+        assert dispatched[1:] == [UUID(job["id"])]
+        detail = client.get(url, headers=headers).json()
+        assert (detail["status"], detail["latest_job"]["id"]) == ("uploaded", job["id"])
+        assert client.get(f"/api/v1/jobs/{job['id']}", headers=headers).json()["id"] == job["id"]

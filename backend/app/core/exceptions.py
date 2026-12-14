@@ -14,6 +14,16 @@ class DocumentNotFoundError(DomainError):
     message = "Document not found."
 
 
+class JobNotFoundError(DomainError):
+    code = "job_not_found"
+    message = "Job not found."
+
+
+class DocumentNotFailedError(DomainError):
+    code = "document_not_failed"
+    message = "Only a document whose processing failed can be processed again."
+
+
 class FileTooLargeError(DomainError):
     code = "file_too_large"
     message = "The file is larger than the allowed size."

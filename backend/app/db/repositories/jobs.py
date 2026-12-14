@@ -19,7 +19,7 @@ from uuid import UUID
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.db.models import ProcessingJob
+from app.db.models import Document, ProcessingJob, WorkspaceMember
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,15 @@ class JobRepository:
         self._session.add(job)
         self._session.flush()
         return job
+
+    def get_for_user(self, *, job_id: UUID, user_id: UUID) -> ProcessingJob | None:
+        """None both when the job is missing and when the user may not see it."""
+        return self._session.scalar(
+            select(ProcessingJob)
+            .join(Document, Document.id == ProcessingJob.document_id)
+            .join(WorkspaceMember, WorkspaceMember.workspace_id == Document.workspace_id)
+            .where(ProcessingJob.id == job_id, WorkspaceMember.user_id == user_id)
+        )
 
     def latest_for_document(self, document_id: UUID) -> ProcessingJob | None:
         return self._session.scalar(
