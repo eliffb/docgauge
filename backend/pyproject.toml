@@ -5,12 +5,15 @@ description = "Evidence-grounded document QA and model evaluation"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.168.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
     "redis>=8.2.0",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
+    "typer>=0.29.3",
     "uvicorn[standard]>=0.57.0",
 ]
 
@@ -33,7 +36,8 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "S", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106"]
+"tests/conftest.py" = ["E402", "S105"]  # environment must be set before app imports
 
 [tool.mypy]
 strict = true

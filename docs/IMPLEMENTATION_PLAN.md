@@ -407,7 +407,8 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `GET /documents/{id}/pages`, `GET /documents/{id}/file` | PDF görüntüleyici için |
 | M1 | `POST /documents/{id}/process` | Başarısız işi yeniden başlatır |
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
-| M1 | `POST /auth/login`, `GET /me` | Sprint 2 |
+| M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
+| M1 | `POST /auth/login` | Sprint 2 |
 | M2 | `POST /retrieval/search` | Adım adım skorlarla |
 | M3 | `POST /chat`, `GET /conversations`, `GET /conversations/{id}` | Chat SSE |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
@@ -448,10 +449,10 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 **Bitti sayılır:** temiz klonda README'deki komutlarla API açılıyor, CI yeşil.
 
 ### Gün 2: Veritabanı ve yetki
-- [ ] SQLAlchemy modelleri ve ilk Alembic migration'ı (Bölüm 4, M1)
-- [ ] Workspace ve belge repository'leri
-- [ ] JWT doğrulama, `get_current_user`, `require_workspace_member`
-- [ ] CLI: `docgauge seed-dev` kullanıcı, workspace ve token üretir
+- [x] SQLAlchemy modelleri ve ilk Alembic migration'ı (Bölüm 4, M1)
+- [x] Workspace ve belge repository'leri
+- [x] JWT doğrulama, `get_current_user`, `require_workspace_member`
+- [x] CLI: `python -m app.cli seed-dev` kullanıcı, workspace ve token üretir
 
 **Bitti sayılır:** migration boş DB'de `upgrade → downgrade → upgrade` geçiyor. Entegrasyon testleri SQLite değil gerçek PostgreSQL kullanıyor.
 

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.v1 import health
+from app.api.v1 import health, me
 from app.config import get_settings
 from app.core.logging import configure_logging
 
@@ -15,6 +15,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
     )
     app.include_router(health.router, prefix="/api/v1")
+    app.include_router(me.router, prefix="/api/v1")
     return app
 
 

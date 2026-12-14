@@ -28,15 +28,27 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
+  # Applies migrations once, then exits.
+  migrate:
+    image: docgauge-backend
     build: ./backend
-    environment:
+    environment: &backend-env
       DOCGAUGE_DATABASE_URL: postgresql+psycopg://docgauge:docgauge@postgres:5432/docgauge
       DOCGAUGE_REDIS_URL: redis://redis:6379/0
+      DOCGAUGE_JWT_SECRET: dev-only-secret-change-me-in-any-real-deployment
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    image: docgauge-backend
+    build: ./backend
+    environment: *backend-env
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   postgres-data:
