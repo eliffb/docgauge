@@ -1,21 +1,30 @@
 from fastapi import FastAPI
 
-from app.api.v1 import health, me
+from app.api.errors import register_error_handlers
+from app.api.middleware import BodySizeLimitMiddleware
+from app.api.v1 import documents, health, me
 from app.config import get_settings
 from app.core.logging import configure_logging
+
+# Room for the multipart wrapping around the file.
+MULTIPART_OVERHEAD = 64 * 1024
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    configure_logging(settings.log_level, json=settings.environment == "production")
+    configure_logging(settings.log_level, json=settings.log_format == "json")
 
     app = FastAPI(
         title="DocGauge API",
         description="Evidence-grounded document QA and model evaluation.",
         version="0.1.0",
     )
-    app.include_router(health.router, prefix="/api/v1")
-    app.include_router(me.router, prefix="/api/v1")
+    app.add_middleware(
+        BodySizeLimitMiddleware, max_bytes=settings.max_upload_bytes + MULTIPART_OVERHEAD
+    )
+    register_error_handlers(app)
+    for module in (health, me, documents):
+        app.include_router(module.router, prefix="/api/v1")
     return app
 
 

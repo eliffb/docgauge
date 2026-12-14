@@ -1,0 +1,31 @@
+from datetime import timedelta
+from uuid import UUID
+
+from app.config import get_settings
+from app.db.session import get_session_factory
+from app.modules.documents.parsers.pdfium import PdfiumParser
+from app.modules.documents.processor import DocumentProcessor, sweep
+from app.storage import get_storage
+from app.workers.celery_app import PROCESS_TASK, SWEEP_TASK, celery_app
+from app.workers.dispatch import dispatch_job
+
+
+@celery_app.task(name=PROCESS_TASK)
+def process_document(job_id: str) -> None:
+    settings = get_settings()
+    DocumentProcessor(
+        sessions=get_session_factory(),
+        storage=get_storage(),
+        parser=PdfiumParser(max_pages=settings.max_pdf_pages),
+        lease=timedelta(seconds=settings.job_lease_seconds),
+        max_attempts=settings.job_max_attempts,
+    ).process(UUID(job_id))
+
+
+@celery_app.task(name=SWEEP_TASK)
+def sweep_jobs() -> None:
+    sweep(
+        sessions=get_session_factory(),
+        dispatch=dispatch_job,
+        max_attempts=get_settings().job_max_attempts,
+    )

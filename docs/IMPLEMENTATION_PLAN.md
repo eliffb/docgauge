@@ -285,6 +285,7 @@ CREATE TABLE processing_jobs (
     stage VARCHAR(30),                         -- extracting | ocr | chunking | embedding
     attempts INTEGER NOT NULL DEFAULT 0,
     available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    dispatched_at TIMESTAMPTZ,                 -- son kuyruk mesajı, NULL: sweeper göndermeli
     lease_expires_at TIMESTAMPTZ,
     error_code VARCHAR(50),
     error_message TEXT,
@@ -339,19 +340,18 @@ CREATE INDEX ix_jobs_sweep ON processing_jobs (status, available_at);
 ```sql
 UPDATE processing_jobs
 SET status = 'running', attempts = attempts + 1,
-    started_at = now(), lease_expires_at = now() + interval '5 minutes'
+    started_at = coalesce(started_at, now()), lease_expires_at = now() + interval '2 minutes'
 WHERE id = :job_id
-  AND ((status = 'queued' AND available_at <= now())
-       OR (status = 'running' AND lease_expires_at < now()))
+  AND status = 'queued' AND available_at <= now()
 RETURNING attempts;
 ```
 
 - Satır dönmezse işi başkası almıştır, görev sessizce biter.
-- Worker her sayfa grubundan sonra lease'i uzatır.
+- Worker, lease süresinin üçte biri geçtikçe sayfa aralarında lease'i uzatır.
 - Sayfalar tek transaction'da silinip yeniden yazılır. Son yazma `attempts` değerini de kontrol eder; lease'ini kaybetmiş eski worker sonucu ezemez.
 - **Geçici hata** (DB, storage, inference): artan gecikmeyle en fazla 3 deneme. **Kalıcı hata** (bozuk veya şifreli PDF): tekrar denenmez, `failed` ve anlaşılır `error_code`.
-- **Sweeper** dakikada bir çalışır: zamanı gelmiş `queued` ve lease'i dolmuş `running` işleri yeniden gönderir, deneme hakkı bitenleri `failed` yapar.
-- Celery: `task_acks_late=True`, `task_reject_on_worker_lost=True`, `worker_prefetch_multiplier=1`, görev süre limiti 15 dk, `visibility_timeout` bundan uzun (30 dk).
+- **Sweeper** 30 saniyede bir çalışır: lease'i dolmuş `running` işleri `queued` yapar (deneme hakkı bitenleri `failed`), mesajı olmayan veya 10 dakikadır alınmayan `queued` işleri kuyruğa gönderir.
+- Celery: `task_acks_late=True`, `worker_prefetch_multiplier=1`, görev süre limiti 15 dk, `visibility_timeout` bundan uzun (30 dk). `task_reject_on_worker_lost` kullanılmaz: çöken işi sweeper toparlar.
 
 Kod yazarken iki tuzak: PDF metnindeki `\x00` karakterini PostgreSQL kabul etmez, temizlenmeli. PDFium thread-safe değildir, parse işi prefork process içinde tek thread'de yapılmalı.
 
@@ -457,23 +457,23 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 **Bitti sayılır:** migration boş DB'de `upgrade → downgrade → upgrade` geçiyor. Entegrasyon testleri SQLite değil gerçek PostgreSQL kullanıyor.
 
 ### Gün 3: Upload
-- [ ] `Storage` interface'i ve dosya sistemi adapter'ı
-- [ ] Upload akışı (5.1), problem+json hata formatı
-- [ ] Liste, detay, silme endpoint'leri
+- [x] `Storage` interface'i ve dosya sistemi adapter'ı
+- [x] Upload akışı (5.1), problem+json hata formatı
+- [x] Liste, detay, silme endpoint'leri
 
 **Bitti sayılır:** aynı dosyanın 10 eşzamanlı upload'ı tek belge kaydı ve tek dosya bırakıyor. Büyük ve sahte PDF'ler reddediliyor.
 
 ### Gün 4: PDF işleme
-- [ ] `DocumentParser` interface'i, pypdfium2 implementasyonu
-- [ ] Sayfa metni, boş sayfa tespiti, `\x00` temizliği, sayfa limiti (500)
-- [ ] Test PDF'leri: Türkçe karakterli, boş sayfalı, taranmış, bozuk, şifreli
+- [x] `DocumentParser` interface'i, pypdfium2 implementasyonu
+- [x] Sayfa metni, boş sayfa tespiti, `\x00` temizliği, sayfa limiti (500)
+- [x] Test PDF'leri: Türkçe karakterli, boş sayfalı, taranmış, bozuk, şifreli
 
 **Bitti sayılır:** parser Celery olmadan test ediliyor, her bozuk girdi belirli bir `error_code` üretiyor.
 
 ### Gün 5: Worker
-- [ ] Celery uygulaması, worker ve beat container'ları, paylaşılan storage volume'u
-- [ ] Job alma, lease, retry ve sweeper (5.2)
-- [ ] `job_id` ve `document_id` içeren JSON loglar
+- [x] Celery uygulaması, worker ve beat container'ları, paylaşılan storage volume'u
+- [x] Job alma, lease, retry ve sweeper (5.2)
+- [x] `job_id` ve `document_id` içeren JSON loglar
 
 **Bitti sayılır:** yüklenen belge kendiliğinden `ready` oluyor.
 

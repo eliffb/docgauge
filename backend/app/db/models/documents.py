@@ -91,6 +91,8 @@ class ProcessingJob(Base):
     available_at: Mapped[Timestamp] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # Last time a queue message was sent. NULL means the sweeper must send one.
+    dispatched_at: Mapped[Timestamp | None]
     lease_expires_at: Mapped[Timestamp | None]
     error_code: Mapped[str | None] = mapped_column(String(50))
     error_message: Mapped[str | None] = mapped_column(Text)

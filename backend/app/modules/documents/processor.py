@@ -1,0 +1,155 @@
+import time
+from datetime import timedelta
+from uuid import UUID
+
+import structlog
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db.repositories.documents import DocumentRepository
+from app.db.repositories.jobs import ClaimedJob, JobRepository
+from app.modules.documents.parsers.base import DocumentParser, ParsedPage, ParseError
+from app.modules.documents.service import Dispatch
+from app.storage import Storage
+
+log = structlog.get_logger()
+
+RETRY_BASE_DELAY = timedelta(seconds=30)
+# A message older than this is assumed lost. Sending it twice is harmless.
+RESEND_AFTER = timedelta(minutes=10)
+SWEEP_LIMIT = 500
+
+
+class LeaseLostError(Exception):
+    """Another worker owns the job now, or the document was deleted."""
+
+
+class DocumentProcessor:
+    def __init__(
+        self,
+        *,
+        sessions: sessionmaker[Session],
+        storage: Storage,
+        parser: DocumentParser,
+        lease: timedelta,
+        max_attempts: int,
+    ) -> None:
+        self._sessions = sessions
+        self._storage = storage
+        self._parser = parser
+        self._lease = lease
+        self._max_attempts = max_attempts
+
+    def process(self, job_id: UUID) -> None:
+        key: str | None = None
+        with self._sessions.begin() as session:
+            job = JobRepository(session).claim(job_id, lease=self._lease)
+            if job is not None:
+                documents = DocumentRepository(session)
+                documents.set_status(job.document_id, "processing")
+                key = documents.storage_key(job.document_id)
+        if job is None:
+            log.info("job_skipped", job_id=str(job_id))  # repeated message, nothing to do
+            return
+
+        with structlog.contextvars.bound_contextvars(
+            job_id=str(job.id), document_id=str(job.document_id), attempt=job.attempt
+        ):
+            log.info("job_started")
+            started = time.monotonic()
+            try:
+                if key is None:
+                    raise LeaseLostError
+                pages = self._extract(job, key)
+                self._save(job, pages)
+            except LeaseLostError:
+                log.warning("job_lease_lost")
+            except ParseError as exc:
+                log.info("job_failed", error_code=exc.code)
+                self._fail(job, code=exc.code, message=exc.message)
+            except Exception:
+                log.exception("job_error")
+                self._retry_or_fail(job)
+            else:
+                log.info(
+                    "job_succeeded",
+                    pages=len(pages),
+                    empty_pages=sum(page.is_empty for page in pages),
+                    duration_ms=round((time.monotonic() - started) * 1000),
+                )
+
+    def _extract(self, job: ClaimedJob, key: str) -> list[ParsedPage]:
+        pages: list[ParsedPage] = []
+        renew_every = self._lease.total_seconds() / 3
+        renewed_at = time.monotonic()
+        with self._storage.local_path(key) as path:
+            for page in self._parser.parse(path):
+                pages.append(page)
+                if time.monotonic() - renewed_at >= renew_every:
+                    with self._sessions.begin() as session:
+                        if not JobRepository(session).renew(job, lease=self._lease):
+                            raise LeaseLostError
+                    renewed_at = time.monotonic()
+        return pages
+
+    def _save(self, job: ClaimedJob, pages: list[ParsedPage]) -> None:
+        """Result and job status in one transaction: both are visible, or neither."""
+        with self._sessions.begin() as session:
+            # First, because it locks the job row and proves that the job is still ours.
+            if not JobRepository(session).succeed(job):
+                raise LeaseLostError
+            documents = DocumentRepository(session)
+            documents.replace_pages(
+                job.document_id,
+                [
+                    {
+                        "page_number": page.page_number,
+                        "extracted_text": page.text,
+                        "extraction_method": "none" if page.is_empty else "native",
+                        "char_count": len(page.text),
+                    }
+                    for page in pages
+                ],
+            )
+            documents.set_status(job.document_id, "ready", page_count=len(pages))
+
+    def _fail(self, job: ClaimedJob, *, code: str, message: str) -> None:
+        with self._sessions.begin() as session:
+            if JobRepository(session).fail(job, code=code, message=message):
+                DocumentRepository(session).set_status(job.document_id, "failed")
+
+    def _retry_or_fail(self, job: ClaimedJob) -> None:
+        # Details stay in the log. The stored message is shown to the user.
+        code, message = "internal_error", "Processing failed because of an internal error."
+        if job.attempt >= self._max_attempts:
+            self._fail(job, code=code, message=message)
+            return
+        delay = RETRY_BASE_DELAY * 2 ** (job.attempt - 1)
+        with self._sessions.begin() as session:
+            JobRepository(session).retry_later(job, delay=delay, code=code, message=message)
+
+
+def sweep(*, sessions: sessionmaker[Session], dispatch: Dispatch, max_attempts: int) -> None:
+    """Recover jobs that nobody is working on. Runs periodically."""
+    with sessions.begin() as session:
+        jobs = JobRepository(session)
+        failed_documents = jobs.fail_abandoned(max_attempts=max_attempts)
+        for document_id in failed_documents:
+            DocumentRepository(session).set_status(document_id, "failed")
+        requeued = jobs.requeue_abandoned()
+
+    with sessions() as session:
+        waiting = JobRepository(session).list_undispatched(
+            resend_after=RESEND_AFTER, limit=SWEEP_LIMIT
+        )
+    for job_id in waiting:
+        dispatch(job_id)
+        with sessions.begin() as session:
+            JobRepository(session).mark_dispatched(job_id)
+
+    if failed_documents or requeued or waiting:
+        log.info(
+            "sweep_finished",
+            failed=len(failed_documents),
+            requeued=len(requeued),
+            dispatched=len(waiting),
+        )

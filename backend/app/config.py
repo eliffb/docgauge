@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
@@ -15,10 +16,20 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_format: Literal["console", "json"] = "console"
     # No defaults: a missing connection setting or secret must fail at startup.
     database_url: PostgresDsn
     redis_url: RedisDsn
     jwt_secret: SecretStr = Field(min_length=32)
+
+    # Must be the same directory for the API and the worker.
+    storage_dir: Path = Path(__file__).resolve().parents[2] / "storage"
+    max_upload_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+    max_pdf_pages: int = Field(default=500, gt=0)
+
+    # A worker that stops renewing its lease for this long is considered dead.
+    job_lease_seconds: int = Field(default=120, ge=10)
+    job_max_attempts: int = Field(default=3, ge=1)
 
     @model_validator(mode="after")
     def reject_public_secret_in_production(self) -> Self:

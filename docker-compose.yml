@@ -36,6 +36,8 @@ services:
       DOCGAUGE_DATABASE_URL: postgresql+psycopg://docgauge:docgauge@postgres:5432/docgauge
       DOCGAUGE_REDIS_URL: redis://redis:6379/0
       DOCGAUGE_JWT_SECRET: dev-only-secret-change-me-in-any-real-deployment
+      DOCGAUGE_STORAGE_DIR: /data/storage
+      DOCGAUGE_LOG_FORMAT: json
     command: ["alembic", "upgrade", "head"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -44,12 +46,34 @@ services:
     image: docgauge-backend
     build: ./backend
     environment: *backend-env
+    volumes: &storage
+      # .env points this at ./storage, so that an API running outside Docker shares the files.
+      - ${DOCGAUGE_STORAGE_MOUNT:-storage-data}:/data/storage
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
 
+  worker:
+    image: docgauge-backend
+    build: ./backend
+    environment: *backend-env
+    volumes: *storage
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "2"]
+    depends_on: &worker-depends
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Sends the periodic "recover stuck jobs" task. Run exactly one.
+  beat:
+    image: docgauge-backend
+    build: ./backend
+    environment: *backend-env
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-s", "/tmp/celerybeat-schedule"]
+    depends_on: *worker-depends
+
 volumes:
+  storage-data:
   postgres-data:
   redis-data:

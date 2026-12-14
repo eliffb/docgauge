@@ -1,0 +1,228 @@
+from collections.abc import Callable, Iterator
+from datetime import timedelta
+from io import BytesIO
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db.models import Document, DocumentPage, ProcessingJob, Workspace
+from app.db.repositories.jobs import JobRepository
+from app.modules.documents.parsers.base import DocumentParser, ParsedPage
+from app.modules.documents.parsers.pdfium import PdfiumParser
+from app.modules.documents.processor import DocumentProcessor, sweep
+from app.storage.filesystem import FilesystemStorage
+from tests.pdfs import CORRUPTED_PDF, text_pdf
+
+pytestmark = pytest.mark.integration
+
+LEASE = timedelta(minutes=2)
+MAX_ATTEMPTS = 3
+Sessions = sessionmaker[Session]
+
+
+class HookParser:
+    """Returns one page, after running code in the middle of processing."""
+
+    name = "hook"
+    version = "1"
+
+    def __init__(self, hook: Callable[[], None], text: str = "from hook") -> None:
+        self._hook = hook
+        self._text = text
+
+    def parse(self, path: Path) -> Iterator[ParsedPage]:
+        self._hook()
+        yield ParsedPage(1, self._text)
+
+
+@pytest.fixture
+def files(tmp_path: Path) -> FilesystemStorage:
+    return FilesystemStorage(tmp_path)
+
+
+@pytest.fixture
+def add_job(sessions: Sessions, files: FilesystemStorage) -> Callable[[bytes], UUID]:
+    def _add_job(content: bytes) -> UUID:
+        document_id = uuid4()
+        key = f"w/{document_id}/original.pdf"
+        files.put(key, BytesIO(content))
+        with sessions.begin() as session:
+            workspace = Workspace(name="W")
+            session.add(workspace)
+            session.flush()
+            session.add(
+                Document(
+                    id=document_id,
+                    workspace_id=workspace.id,
+                    filename="a.pdf",
+                    storage_key=key,
+                    mime_type="application/pdf",
+                    file_size=len(content),
+                    checksum="a" * 64,
+                )
+            )
+            session.flush()
+            return JobRepository(session).add(document_id=document_id, config_hash="c" * 64).id
+
+    return _add_job
+
+
+@pytest.fixture
+def run(sessions: Sessions, files: FilesystemStorage) -> Callable[..., None]:
+    def _run(job_id: UUID, parser: DocumentParser | None = None) -> None:
+        DocumentProcessor(
+            sessions=sessions,
+            storage=files,
+            parser=parser or PdfiumParser(max_pages=10),
+            lease=LEASE,
+            max_attempts=MAX_ATTEMPTS,
+        ).process(job_id)
+
+    return _run
+
+
+def load(sessions: Sessions, job_id: UUID) -> tuple[ProcessingJob, Document, list[DocumentPage]]:
+    with sessions() as session:
+        job = session.get_one(ProcessingJob, job_id)
+        document = session.get_one(Document, job.document_id)
+        pages = session.scalars(
+            select(DocumentPage)
+            .where(DocumentPage.document_id == document.id)
+            .order_by(DocumentPage.page_number)
+        )
+        return job, document, list(pages)
+
+
+def change_job(sessions: Sessions, job_id: UUID, **values: object) -> None:
+    with sessions.begin() as session:
+        session.execute(update(ProcessingJob).where(ProcessingJob.id == job_id).values(**values))
+
+
+def expire_lease(sessions: Sessions, job_id: UUID) -> None:
+    change_job(sessions, job_id, lease_expires_at=func.now() - timedelta(seconds=1))
+
+
+def run_sweep(sessions: Sessions) -> list[UUID]:
+    sent: list[UUID] = []
+    sweep(sessions=sessions, dispatch=sent.append, max_attempts=MAX_ATTEMPTS)
+    return sent
+
+
+def test_pages_are_saved_and_document_becomes_ready(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("Merhaba dünya", ""))
+
+    run(job_id)
+    run(job_id)  # a repeated queue message changes nothing
+
+    job, document, pages = load(sessions, job_id)
+    assert (job.status, job.attempts) == ("succeeded", 1)
+    assert (document.status, document.page_count) == ("ready", 2)
+    assert [(p.page_number, p.extraction_method) for p in pages] == [(1, "native"), (2, "none")]
+    assert pages[0].extracted_text.strip() == "Merhaba dünya"
+
+
+def test_bad_pdf_fails_without_retry(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(CORRUPTED_PDF)
+
+    run(job_id)
+
+    job, document, pages = load(sessions, job_id)
+    assert (job.status, job.error_code, job.attempts) == ("failed", "pdf_corrupted", 1)
+    assert document.status == "failed"
+    assert pages == []
+
+
+def test_unexpected_error_is_retried_then_fails(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    def broken() -> None:
+        raise ConnectionError("password=hunter2")
+
+    job_id = add_job(text_pdf("x"))
+    for attempt in range(1, MAX_ATTEMPTS):
+        run(job_id, HookParser(broken))
+        job, _, _ = load(sessions, job_id)
+        assert (job.status, job.attempts, job.dispatched_at) == ("queued", attempt, None)
+        assert run_sweep(sessions) == []  # still waiting for its delay
+        change_job(sessions, job_id, available_at=func.now())
+        assert run_sweep(sessions) == [job_id]
+
+    run(job_id, HookParser(broken))
+
+    job, document, _ = load(sessions, job_id)
+    assert (job.status, job.error_code) == ("failed", "internal_error")
+    assert "hunter2" not in (job.error_message or "")
+    assert document.status == "failed"
+
+
+def test_abandoned_job_is_recovered(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("Recovered"))
+    with sessions.begin() as session:  # a worker takes the job and dies
+        JobRepository(session).claim(job_id, lease=LEASE)
+
+    change_job(sessions, job_id, dispatched_at=func.now())
+    assert run_sweep(sessions) == []  # the lease is still valid
+    expire_lease(sessions, job_id)
+    assert run_sweep(sessions) == [job_id]
+    assert run_sweep(sessions) == []  # already sent
+
+    run(job_id)
+    job, document, pages = load(sessions, job_id)
+    assert (job.status, job.attempts) == ("succeeded", 2)
+    assert (document.status, len(pages)) == ("ready", 1)
+
+
+def test_job_that_keeps_killing_workers_is_given_up(
+    sessions: Sessions, add_job: Callable[[bytes], UUID]
+) -> None:
+    job_id = add_job(text_pdf("x"))
+    change_job(sessions, job_id, status="running", attempts=MAX_ATTEMPTS)
+    expire_lease(sessions, job_id)
+
+    assert run_sweep(sessions) == []
+
+    job, document, _ = load(sessions, job_id)
+    assert (job.status, job.error_code) == ("failed", "worker_lost")
+    assert document.status == "failed"
+
+
+def test_slow_worker_cannot_overwrite_the_newer_result(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("x"))
+
+    def another_worker_finishes_first() -> None:
+        expire_lease(sessions, job_id)
+        run_sweep(sessions)
+        run(job_id, HookParser(lambda: None, text="new"))
+
+    run(job_id, HookParser(another_worker_finishes_first, text="old"))
+
+    job, _, pages = load(sessions, job_id)
+    assert (job.status, job.attempts) == ("succeeded", 2)
+    assert [page.extracted_text for page in pages] == ["new"]
+
+
+def test_document_deleted_while_processing(
+    sessions: Sessions, add_job: Callable[[bytes], UUID], run: Callable[..., None]
+) -> None:
+    job_id = add_job(text_pdf("x"))
+
+    def delete_document() -> None:
+        with sessions.begin() as session:
+            job = session.get_one(ProcessingJob, job_id)
+            session.delete(session.get_one(Document, job.document_id))
+
+    run(job_id, HookParser(delete_document))
+
+    with sessions() as session:
+        assert session.scalar(select(func.count()).select_from(DocumentPage)) == 0

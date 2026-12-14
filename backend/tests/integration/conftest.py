@@ -2,19 +2,22 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from sqlalchemy import URL, create_engine, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
+from app.api.v1.documents import get_dispatch
 from app.config import get_settings
 from app.core.security import create_access_token
-from app.db.models import Document, User, Workspace, WorkspaceMember
-from app.db.session import get_db, get_engine
+from app.db.models import Base, Document, User, Workspace, WorkspaceMember
+from app.db.session import get_db, get_engine, get_session_factory
+from app.storage import get_storage
+from app.storage.filesystem import FilesystemStorage
 from tests.conftest import TEST_DATABASE_URL
 
 BACKEND_DIR = Path(__file__).parents[2]
@@ -107,3 +110,28 @@ def auth_header(user: User) -> dict[str, str]:
         ttl=timedelta(minutes=5),
     )
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def sessions() -> Iterator[sessionmaker[Session]]:
+    """Independent sessions with real commits, for code that opens its own transactions."""
+    factory = get_session_factory()
+    yield factory
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    with factory.begin() as session:
+        session.execute(text(f"TRUNCATE {tables}"))
+
+
+@pytest.fixture
+def dispatched(app: FastAPI) -> list[UUID]:
+    """Job ids the API wanted to send to the queue."""
+    sent: list[UUID] = []
+    app.dependency_overrides[get_dispatch] = lambda: sent.append
+    return sent
+
+
+@pytest.fixture
+def storage(app: FastAPI, tmp_path: Path) -> FilesystemStorage:
+    storage = FilesystemStorage(tmp_path)
+    app.dependency_overrides[get_storage] = lambda: storage
+    return storage

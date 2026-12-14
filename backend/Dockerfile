@@ -12,7 +12,9 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
 
-RUN useradd --system --no-create-home docgauge
+# A named volume mounted here inherits this owner, so the app can write to it.
+RUN useradd --system --no-create-home docgauge \
+    && mkdir -p /data/storage && chown docgauge /data/storage
 USER docgauge
 
 EXPOSE 8000

@@ -1,9 +1,12 @@
+from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, delete, insert, or_, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Document, WorkspaceMember
+from app.db.models import Document, DocumentPage, WorkspaceMember
 
 
 class DocumentRepository:
@@ -20,3 +23,66 @@ class DocumentRepository:
             .join(WorkspaceMember, WorkspaceMember.workspace_id == Document.workspace_id)
             .where(Document.id == document_id, WorkspaceMember.user_id == user_id)
         )
+
+    def find_by_checksum(self, *, workspace_id: UUID, checksum: str) -> Document | None:
+        return self._session.scalar(
+            select(Document).where(
+                Document.workspace_id == workspace_id, Document.checksum == checksum
+            )
+        )
+
+    def add_unless_duplicate(self, **values: Any) -> Document | None:
+        """Insert, or return None if the workspace already has a file with this checksum.
+
+        The database decides, so two simultaneous uploads cannot both succeed.
+        """
+        return self._session.scalar(
+            pg_insert(Document)
+            .values(**values)
+            .on_conflict_do_nothing(index_elements=["workspace_id", "checksum"])
+            .returning(Document)
+        )
+
+    def list_page(
+        self,
+        *,
+        workspace_id: UUID,
+        limit: int,
+        status: str | None = None,
+        after: tuple[datetime, UUID] | None = None,
+    ) -> list[Document]:
+        """Newest first, starting after the given (created_at, id) position."""
+        query = select(Document).where(Document.workspace_id == workspace_id)
+        if status is not None:
+            query = query.where(Document.status == status)
+        if after is not None:
+            created_at, document_id = after
+            query = query.where(
+                or_(
+                    Document.created_at < created_at,
+                    and_(Document.created_at == created_at, Document.id > document_id),
+                )
+            )
+        return list(
+            self._session.scalars(
+                query.order_by(Document.created_at.desc(), Document.id).limit(limit)
+            )
+        )
+
+    # The methods below are for the worker, which acts on a job and not for a user.
+
+    def storage_key(self, document_id: UUID) -> str | None:
+        return self._session.scalar(select(Document.storage_key).where(Document.id == document_id))
+
+    def set_status(self, document_id: UUID, status: str, *, page_count: int | None = None) -> None:
+        values: dict[str, Any] = {"status": status}
+        if page_count is not None:
+            values["page_count"] = page_count
+        self._session.execute(update(Document).where(Document.id == document_id).values(**values))
+
+    def replace_pages(self, document_id: UUID, pages: list[dict[str, Any]]) -> None:
+        self._session.execute(delete(DocumentPage).where(DocumentPage.document_id == document_id))
+        if pages:
+            self._session.execute(
+                insert(DocumentPage), [{"document_id": document_id, **page} for page in pages]
+            )
