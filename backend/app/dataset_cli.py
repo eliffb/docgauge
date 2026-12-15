@@ -36,7 +36,6 @@ from app.modules.evaluation.sources import SourceError, download, pdf_path, read
 from app.modules.providers.inference import InferenceClient, InferenceEmbedder, InferenceReranker
 from app.modules.retrieval.service import RetrievalService
 from app.storage import get_storage
-from app.workers.dispatch import dispatch_job
 
 datasets = typer.Typer(no_args_is_help=True, help="Evaluation datasets, see datasets/README.md.")
 
@@ -238,6 +237,10 @@ def dataset_evaluate(
     git_sha: Annotated[str, typer.Option(envvar="GIT_SHA", help="Commit of the code.")] = "",
 ) -> None:
     """Process the documents and measure every search setting with the dataset's questions."""
+    # Here, not at the top: the queue client reads the settings as soon as it is imported, and
+    # importing app.cli must work without them (the e2e tests take DEV_PASSWORD from it).
+    from app.workers.dispatch import dispatch_job
+
     dataset, cache = _open_dataset(directory)
     _download_all(dataset, cache)
     settings = get_settings()

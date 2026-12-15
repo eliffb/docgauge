@@ -348,3 +348,39 @@ def test_outdated_document_can_be_processed_again(
         assert client.get(url, headers=headers).json()["outdated"] is True
         assert client.post(f"{url}/process", headers=headers).status_code == 202
         assert client.post(f"{url}/process", headers=headers).status_code == 409
+
+
+def test_a_job_claimed_while_the_document_is_read_shows_its_progress(
+    client: TestClient,
+    user: User,
+    workspace: Workspace,
+    storage: FilesystemStorage,
+    dispatched: list[UUID],
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A worker claims the job between the two queries of GET /documents/{id} (seen in CI)."""
+    document_id = UUID(
+        upload(client, user, workspace.id, text_pdf("Hello")).json()["document"]["id"]
+    )
+    # Requeued after a lost worker: no stage, but the page count of the attempt before.
+    db.execute(update(ProcessingJob).values(pages_total=100))
+    latest_for_document = JobRepository.latest_for_document
+
+    def claimed_meanwhile(self: JobRepository, document_id: UUID) -> ProcessingJob | None:
+        job = latest_for_document(self, document_id)
+        db.execute(
+            update(ProcessingJob)
+            .values(status="running", stage="extracting", pages_done=3)
+            .execution_options(synchronize_session=False)
+        )
+        return job
+
+    monkeypatch.setattr(JobRepository, "latest_for_document", claimed_meanwhile)
+
+    response = client.get(f"/api/v1/documents/{document_id}", headers=auth_header(user))
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["progress"] == {"stage": "extracting", "pages_done": 3, "pages_total": 100}
+    assert body["latest_job"]["status"] == "running"

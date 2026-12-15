@@ -59,9 +59,11 @@ class JobRepository:
     def running_for_documents(self, document_ids: list[UUID]) -> dict[UUID, ProcessingJob]:
         """Call only with documents that the user may see."""
         jobs = self._session.scalars(
-            select(ProcessingJob).where(
-                ProcessingJob.document_id.in_(document_ids), ProcessingJob.status == "running"
-            )
+            select(ProcessingJob)
+            .where(ProcessingJob.document_id.in_(document_ids), ProcessingJob.status == "running")
+            # A job read earlier in this session may have been claimed since. Without this, the
+            # row matches here but the session keeps its old values (status queued, no stage).
+            .execution_options(populate_existing=True)
         )
         return {job.document_id: job for job in jobs}
 

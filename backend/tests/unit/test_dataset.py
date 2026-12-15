@@ -1,5 +1,8 @@
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -203,3 +206,18 @@ def test_the_dataset_in_the_repository_is_valid() -> None:
     assert len(dataset.documents) == 5
     assert types["unanswerable"] == 8  # about one in five, as in the plan
     assert {question.language for question in dataset.questions} == {"tr", "en"}
+
+
+def test_the_cli_can_be_imported_without_settings(tmp_path: Path) -> None:
+    """The e2e tests import app.cli on the host, where there is no configuration."""
+    environment = {key: value for key, value in os.environ.items() if "DOCGAUGE" not in key}
+    environment["PYTHONPATH"] = str(Path(__file__).parents[2])
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.cli"],
+        cwd=tmp_path,  # no .env here
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
