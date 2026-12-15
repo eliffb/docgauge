@@ -5,8 +5,8 @@ Evidence-grounded document question answering and systematic AI model evaluation
 Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
-> **Status:** v0.1, working on v0.2. Documents can be uploaded, processed and read in the browser,
-> and searched through the API. Question answering and evaluation are planned; see the
+> **Status:** v0.1, working on v0.2. Documents can be uploaded, processed, read and searched in
+> the browser. Question answering and evaluation are planned; see the
 > [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
 
 ![A scanned Turkish page next to the text that OCR found](docs/images/document.png)
@@ -21,9 +21,9 @@ an answer comes from and to *measure* how good it is, for different models and r
   headings into Markdown.
 - Web app: upload by drag and drop, follow the progress page by page, compare each page with
   its text. Tables are shown as tables.
-- Hybrid search (API): by meaning with [bge-m3](https://huggingface.co/BAAI/bge-m3) embeddings, also
-  across Turkish and English, and by words with PostgreSQL full-text search. Every hit shows where
-  each of the two searches ranked it. With an NVIDIA card, a
+- Hybrid search: by meaning with [bge-m3](https://huggingface.co/BAAI/bge-m3) embeddings, also
+  across Turkish and English, and by words with PostgreSQL full-text search. Every hit links to its page
+  and shows where each of the two searches ranked it. With an NVIDIA card, a
   [reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) can read the best 30 hits again.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
@@ -125,8 +125,8 @@ docker compose -f docker-compose.yml -f docker-compose.docling.yml up --build
 ```
 
 With an NVIDIA card, the models run about 35 times faster, and searches can use the reranker
-(`"rerank": true`). The image has about 10 GB, and the first start downloads a second model of
-2.3 GB:
+(`"rerank": true`, or the checkbox on the search page). The image has about 10 GB, and the first
+start downloads a second model of 2.3 GB:
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build

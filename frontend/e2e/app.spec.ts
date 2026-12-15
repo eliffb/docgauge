@@ -124,6 +124,58 @@ test("problems with a file are explained", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Process again" })).toBeVisible();
 });
 
+test("a question finds its page, and each result shows how it was found", async ({
+  page,
+  browser,
+}) => {
+  const file = name();
+  const run = randomUUID().slice(0, 8);
+  await signIn(page);
+  await upload(page, file, await makePdf(browser, [`Sözleşmenin fesih süresi ${run} gündür.`]));
+  await expect(row(page, file).getByText("Ready")).toBeVisible({ timeout: 60_000 });
+
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Search" })
+    .click();
+  const question = page.getByRole("searchbox", { name: "Question" });
+  await question.fill(`fesih süresi ${run}`);
+  await page.getByRole("button", { name: "Search" }).click();
+  const first = page.getByRole("region", { name: "Results" }).getByRole("listitem").first();
+  await expect(first.getByRole("link")).toHaveText(`${file}, page 1`);
+  await expect(first).toContainText(`fesih süresi ${run} gündür`);
+  const origin = first.getByLabel("How it was found");
+  await expect(origin).toContainText("By meaning: #1");
+  await expect(origin).toContainText("By words: #1");
+  await expect(origin).toContainText("Combined:");
+  await expect(origin).not.toContainText("Reranker");
+
+  // The e2e stack has a fake reranker: the share of the words of the question in the text.
+  await page.getByLabel("Rerank the best results").check();
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(origin).toContainText("Reranker: #1 (1.00)");
+
+  await first.getByRole("link").click();
+  await expect(page).toHaveURL(/\/documents\/[^/]+\?page=1$/);
+  await expect(page.getByRole("region", { name: "Extracted text" })).toContainText(run);
+  await page.goBack();
+  await expect(question).toHaveValue(`fesih süresi ${run}`);
+  await expect(origin).toContainText("Reranker: #1");
+
+  await page.route(/\/search$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), documents_not_searched: 2 },
+    });
+  });
+  await page.getByLabel("Find by").selectOption("Words only");
+  await question.fill(`nothing${run}here`);
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("Nothing found.")).toBeVisible();
+  await expect(page.getByText("2 documents were not searched")).toBeVisible();
+});
+
 test("the API is only reachable with a session and from our own pages", async ({ page }) => {
   expect((await page.request.get("/api/v1/me")).status()).toBe(401);
 

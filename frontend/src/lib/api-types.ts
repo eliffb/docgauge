@@ -440,6 +440,8 @@ export interface components {
             workspaces: components["schemas"]["WorkspaceSummary"][];
             /** Max Upload Bytes */
             max_upload_bytes: number;
+            /** Reranking Available */
+            reranking_available: boolean;
         };
         /** Page */
         Page: {

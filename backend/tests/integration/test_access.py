@@ -34,6 +34,17 @@ def test_me_lists_only_own_workspaces(
     assert body["workspaces"] == [{"id": str(own.id), "name": "Test", "role": "owner"}]
 
 
+def test_me_tells_whether_reranking_is_available(
+    client: TestClient, make_user: MakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = auth_header(make_user())
+    monkeypatch.setattr(get_settings(), "reranker_model", "")
+    assert client.get("/api/v1/me", headers=headers).json()["reranking_available"] is False
+
+    monkeypatch.setattr(get_settings(), "reranker_model", "fake")
+    assert client.get("/api/v1/me", headers=headers).json()["reranking_available"] is True
+
+
 def test_requests_without_a_valid_token_are_rejected(
     client: TestClient, make_user: MakeUser
 ) -> None:

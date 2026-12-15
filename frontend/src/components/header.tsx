@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logout } from "@/app/login/actions";
+import { Nav } from "./nav";
 import { button } from "./styles";
 
 export function Header({ email }: { email: string }) {
@@ -9,6 +10,7 @@ export function Header({ email }: { email: string }) {
         <Link href="/documents" className="font-semibold">
           DocGauge
         </Link>
+        <Nav />
         <span className="ml-auto truncate text-sm text-muted">{email}</span>
         <form action={logout}>
           <button className={button.secondary}>Sign out</button>

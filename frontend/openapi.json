@@ -1160,6 +1160,10 @@
           "max_upload_bytes": {
             "type": "integer",
             "title": "Max Upload Bytes"
+          },
+          "reranking_available": {
+            "type": "boolean",
+            "title": "Reranking Available"
           }
         },
         "type": "object",
@@ -1167,7 +1171,8 @@
           "id",
           "email",
           "workspaces",
-          "max_upload_bytes"
+          "max_upload_bytes",
+          "reranking_available"
         ],
         "title": "MeResponse"
       },
