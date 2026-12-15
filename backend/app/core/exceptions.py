@@ -58,6 +58,11 @@ class SearchUnavailableError(DomainError):
     message = "Search is not available right now. Try again in a minute."
 
 
+class RerankingDisabledError(DomainError):
+    code = "reranking_disabled"
+    message = "This installation runs without a reranker."
+
+
 class UploadConflictError(DomainError):
     code = "upload_conflict"
     message = "The same file was being deleted. Try again."

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # The service in /inference. The model must be the one that it runs, as "name@revision".
     inference_url: str = "http://127.0.0.1:8100"
     embedding_model: str = "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181"
+    # Off without a name. Reading 30 texts per question takes 0.6 s on a GPU but 22 s on a CPU.
+    reranker_model: str = ""
 
     # A worker that stops renewing its lease for this long is considered dead.
     # One page may take up to a minute of OCR, so do not go much below two minutes.

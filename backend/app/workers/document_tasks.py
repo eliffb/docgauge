@@ -8,7 +8,7 @@ from app.modules.documents.parsers.docling import DoclingParser
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
 from app.modules.documents.processor import DocumentProcessor, sweep
-from app.modules.providers.embedding import InferenceEmbedder
+from app.modules.providers.inference import InferenceClient, InferenceEmbedder
 from app.storage import get_storage
 from app.workers.celery_app import PROCESS_TASK, SWEEP_TASK, celery_app
 from app.workers.dispatch import dispatch_job
@@ -22,7 +22,9 @@ def process_document(job_id: str) -> None:
         sessions=get_session_factory(),
         storage=get_storage(),
         parser=parser_class(max_pages=settings.max_pdf_pages, ocr=TesseractOcr()),
-        embedder=InferenceEmbedder(url=settings.inference_url, model=settings.embedding_model),
+        embedder=InferenceEmbedder(
+            InferenceClient(url=settings.inference_url), model=settings.embedding_model
+        ),
         config=pipeline_config(),
         lease=timedelta(seconds=settings.job_lease_seconds),
         max_attempts=settings.job_max_attempts,

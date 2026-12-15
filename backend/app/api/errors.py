@@ -25,6 +25,7 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.InvalidCursorError: 400,
     errors.UploadConflictError: 409,
     errors.SearchUnavailableError: 503,
+    errors.RerankingDisabledError: 400,
 }
 
 

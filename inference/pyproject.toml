@@ -9,9 +9,13 @@ dependencies = [
     "uvicorn>=0.57.0",
 ]
 
-# Left out for tests and end-to-end tests, which use the fake model.
+# One of these runs the real models. Neither is needed for the fake ones that tests use.
 [project.optional-dependencies]
-model = [
+cpu = [
+    "sentence-transformers>=6.3",
+    "torch>=2.15.0",
+]
+gpu = [
     "sentence-transformers>=6.3",
     "torch>=2.15.0",
 ]
@@ -26,6 +30,7 @@ dev = [
 
 [tool.uv]
 package = false
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
 
 [tool.ruff]
 line-length = 100
@@ -50,11 +55,19 @@ ignore_missing_imports = true
 pythonpath = ["."]
 testpaths = ["tests"]
 
-# The CPU build: the default one brings several gigabytes of GPU libraries.
+# The CPU build is small. The other one brings several gigabytes of NVIDIA libraries.
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cuda", extra = "gpu" },
+]

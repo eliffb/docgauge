@@ -26,7 +26,7 @@ from app.modules.documents.parsers.base import DocumentParser, ParsedPage
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import PdfiumParser
 from app.modules.documents.processor import EMBED_BATCH, DocumentProcessor, sweep
-from app.modules.providers.embedding import DIMENSIONS, Embedder, EmbeddingUnavailableError
+from app.modules.providers.inference import DIMENSIONS, Embedder, InferenceUnavailableError
 from app.storage.filesystem import FilesystemStorage
 from tests.pdfs import CORRUPTED_PDF, text_pdf
 
@@ -382,7 +382,7 @@ def test_nothing_is_saved_while_the_embedding_service_is_down(
 
     for _ in range(MAX_ATTEMPTS):
         change_job(sessions, job_id, available_at=func.now())
-        run(job_id, embedder=RecordingEmbedder(EmbeddingUnavailableError()))
+        run(job_id, embedder=RecordingEmbedder(InferenceUnavailableError()))
 
     job, document, pages = load(sessions, job_id)
     assert (job.status, job.error_code) == ("failed", "embedding_unavailable")

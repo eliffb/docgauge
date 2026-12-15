@@ -152,3 +152,6 @@ def test_uploaded_document_can_be_searched(api: Api) -> None:
         best = api.search(f"{word} nerede?", mode=mode)["hits"][0]["chunk"]
         assert best["document_id"] == document["id"], mode
         assert word.upper() in best["content"]
+    reranked = api.search(f"{word} nerede?", rerank=True)["hits"][0]
+    assert reranked["chunk"]["document_id"] == document["id"]
+    assert reranked["rerank"] == {"rank": 1, "score": 0.5}  # one of the two words

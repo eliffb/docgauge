@@ -7,6 +7,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.text import with_headings
 from app.db.repositories.documents import DocumentRepository
 from app.db.repositories.indexes import IndexRepository
 from app.db.repositories.jobs import ClaimedJob, JobRepository
@@ -15,7 +16,7 @@ from app.modules.documents.config import hash_config
 from app.modules.documents.language import detect_language
 from app.modules.documents.parsers.base import DocumentParser, ParsedPage, ParseError
 from app.modules.documents.service import Dispatch
-from app.modules.providers.embedding import Embedder, EmbeddingUnavailableError
+from app.modules.providers.inference import Embedder, InferenceUnavailableError
 from app.storage import Storage
 
 log = structlog.get_logger()
@@ -27,11 +28,6 @@ SWEEP_LIMIT = 500
 PROGRESS_INTERVAL_SECONDS = 1.0
 # A search may have to wait for one request of a worker. Four texts take 2 to 4 seconds on a CPU.
 EMBED_BATCH = 4
-
-
-def search_text(chunk: Chunk) -> str:
-    """The headings say what a sentence such as "It rose by 12%" is about."""
-    return "\n\n".join(filter(None, [" > ".join(chunk.heading_path), chunk.content]))
 
 
 class LeaseLostError(Exception):
@@ -87,7 +83,7 @@ class DocumentProcessor:
             except ParseError as exc:
                 log.info("job_failed", error_code=exc.code)
                 self._fail(job, code=exc.code, message=exc.message)
-            except EmbeddingUnavailableError:
+            except InferenceUnavailableError:
                 log.warning("embedding_unavailable")
                 self._retry_or_fail(
                     job,
@@ -130,7 +126,9 @@ class DocumentProcessor:
         embeddings: list[list[float]] = []
         for batch in batched(chunks, EMBED_BATCH):
             self._report(job, stage="embedding", done=page_count, total=page_count)
-            embeddings += self._embedder.embed([search_text(chunk) for chunk in batch])
+            embeddings += self._embedder.embed(
+                [with_headings(chunk.heading_path, chunk.content) for chunk in batch]
+            )
         return embeddings
 
     def _report(self, job: ClaimedJob, *, done: int, total: int, stage: str = "extracting") -> None:
@@ -179,7 +177,7 @@ class DocumentProcessor:
                         "heading_path": list(chunk.heading_path),
                         "page_start": chunk.page_start,
                         "page_end": chunk.page_end,
-                        "search_text": search_text(chunk),
+                        "search_text": with_headings(chunk.heading_path, chunk.content),
                     }
                     for chunk in chunks
                 ],

@@ -1,4 +1,4 @@
-"""Needs a running service with the real model, named by INFERENCE_URL. Skipped otherwise."""
+"""Needs a running service with the real models, named by INFERENCE_URL. Skipped otherwise."""
 
 import os
 
@@ -26,7 +26,7 @@ def scores(query: list[float], passages: list[list[float]]) -> list[float]:
     return [sum(a * b for a, b in zip(query, passage, strict=True)) for passage in passages]
 
 
-@pytest.mark.parametrize(
+QUESTIONS = pytest.mark.parametrize(
     ("question", "expected"),
     [
         ("İstanbul'da ne kadar gelir elde edildi?", 0),
@@ -35,6 +35,9 @@ def scores(query: list[float], passages: list[list[float]]) -> list[float]:
         ("Ürün bozulursa kaç yıl garanti var?", 2),  # and the other way round
     ],
 )
+
+
+@QUESTIONS
 def test_finds_the_answer_by_meaning(question: str, expected: int) -> None:
     query, *passages = embed([question, *PASSAGES])
 
@@ -49,3 +52,17 @@ def test_the_result_does_not_depend_on_the_other_texts_of_a_request() -> None:
     with_others = embed([PASSAGES[0], "uzun metin " * 200])[0]
 
     assert scores(alone, [with_others])[0] > 0.9999
+
+
+@QUESTIONS
+def test_reranker_prefers_the_answer(question: str, expected: int) -> None:
+    response = httpx2.post(
+        f"{URL}/rerank", json={"query": question, "texts": PASSAGES}, timeout=120
+    )
+    if response.status_code == 404:
+        pytest.skip("the service runs without a reranker")
+
+    found = response.json()["scores"]
+
+    assert found.index(max(found)) == expected, found
+    assert all(0 <= score <= 1 for score in found)

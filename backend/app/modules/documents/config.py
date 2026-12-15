@@ -9,7 +9,7 @@ from app.modules.documents.parsers.docling import DoclingParser
 from app.modules.documents.parsers.ocr import TesseractOcr
 from app.modules.documents.parsers.pdfium import OCR_BELOW_CHARS, OCR_DPI, PdfiumParser
 
-# Raise it whenever search_text in processor.py changes.
+# Raise it whenever with_headings in app/core/text.py changes.
 SEARCH_TEXT_VERSION = "1"
 
 

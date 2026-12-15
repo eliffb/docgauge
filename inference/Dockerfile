@@ -6,8 +6,8 @@ ENV UV_COMPILE_BYTECODE=1 UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never PATH="/srv/.ve
 WORKDIR /srv
 
 COPY pyproject.toml uv.lock .python-version ./
-# An empty value leaves out PyTorch. Only the fake model works then.
-ARG UV_SYNC_OPTIONS="--extra model"
+# "--extra gpu" for NVIDIA cards. An empty value leaves out PyTorch: only fake models work then.
+ARG UV_SYNC_OPTIONS="--extra cpu"
 RUN uv sync --locked --no-dev $UV_SYNC_OPTIONS
 
 COPY app ./app

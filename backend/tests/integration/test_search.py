@@ -7,11 +7,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.api.v1.search import get_embedder
+from app.api.v1.search import get_embedder, get_reranker
 from app.db.models import Document, User, Workspace
 from app.db.repositories.indexes import IndexRepository
 from app.modules.documents.config import config_hash
-from app.modules.providers.embedding import DIMENSIONS, EmbeddingUnavailableError
+from app.modules.providers.inference import DIMENSIONS, InferenceUnavailableError
 from tests.integration.conftest import auth_header, build_document
 
 pytestmark = pytest.mark.integration
@@ -132,7 +132,7 @@ def test_modes_and_limit(setup: Setup, embedder: QuestionEmbedder) -> None:
 
     assert setup.texts("elma", mode="dense") == ["armut", "elma"]
     assert setup.texts("elma", mode="dense", limit=1) == ["armut"]
-    embedder.error = EmbeddingUnavailableError()
+    embedder.error = InferenceUnavailableError()
     assert setup.texts("elma", mode="sparse") == ["elma"]  # does not need the model
 
 
@@ -204,7 +204,7 @@ def test_outdated_documents_are_counted_but_not_searched(setup: Setup) -> None:
 
 
 def test_search_without_the_model_is_an_error(setup: Setup, embedder: QuestionEmbedder) -> None:
-    embedder.error = EmbeddingUnavailableError()
+    embedder.error = InferenceUnavailableError()
 
     response = setup.client.post(
         f"/api/v1/workspaces/{setup.workspace.id}/search",
@@ -246,3 +246,69 @@ def test_equal_scores_keep_the_reading_order(setup: Setup) -> None:
 
     for mode in ("dense", "sparse", "hybrid"):
         assert setup.texts("elma", mode=mode) == [f"elma {number}" for number in range(10)]
+
+
+class LengthReranker:
+    """Prefers long texts, which the searches before do not."""
+
+    error: Exception | None = None
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int]] = []
+
+    def score(self, query: str, texts: list[str]) -> list[float]:
+        if self.error:
+            raise self.error
+        self.calls.append((query, len(texts)))
+        return [len(text) / 1000 for text in texts]
+
+
+@pytest.fixture
+def reranker(app: FastAPI) -> LengthReranker:
+    reranker = LengthReranker()
+    app.dependency_overrides[get_reranker] = lambda: reranker
+    return reranker
+
+
+def test_reranking_replaces_the_order_of_the_candidates(
+    setup: Setup, reranker: LengthReranker
+) -> None:
+    setup.add(*((f"elma {'x' * number}", direction(1)) for number in range(40)))
+
+    body = setup.search("elma", rerank=True, limit=2, mode="dense")
+
+    # The 30 best candidates, although only two hits were asked for. The longest of them win.
+    assert reranker.calls == [("elma", 30)]
+    assert [len(hit["chunk"]["content"]) for hit in body["hits"]] == [34, 33]
+    assert body["hits"][0]["rerank"] == {"rank": 1, "score": pytest.approx(0.034)}
+    assert body["hits"][0]["dense"]["rank"] == 30
+
+
+def test_reranking_nothing(setup: Setup, reranker: LengthReranker) -> None:
+    assert setup.texts("elma", rerank=True) == []
+    assert reranker.calls == []
+
+
+def test_reranking_is_only_done_on_request(setup: Setup, reranker: LengthReranker) -> None:
+    setup.add(("elma", direction(1)))
+
+    assert setup.search("elma")["hits"][0]["rerank"] is None
+    assert reranker.calls == []
+
+
+def test_reranking_problems_are_reported(setup: Setup, app: FastAPI) -> None:
+    setup.add(("elma", direction(1)))
+
+    def ask() -> tuple[int, str]:
+        response = setup.client.post(
+            f"/api/v1/workspaces/{setup.workspace.id}/search",
+            headers=auth_header(setup.user),
+            json={"query": "elma", "rerank": True},
+        )
+        return response.status_code, response.json()["code"]
+
+    assert ask() == (400, "reranking_disabled")  # the default settings have no reranker
+    broken = LengthReranker()
+    broken.error = InferenceUnavailableError()
+    app.dependency_overrides[get_reranker] = lambda: broken
+    assert ask() == (503, "search_unavailable")

@@ -1,6 +1,6 @@
-name: Embedding model
+name: Models
 
-# Downloads the real model (2.3 GB), so this runs only when it can be affected.
+# Downloads the real models (4.6 GB), so this runs only when it can be affected.
 on:
   workflow_dispatch:
   push:
@@ -25,6 +25,8 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - run: docker compose up -d --build --wait inference
+        env:
+          RERANKER_MODEL: BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
       - run: uv sync --locked && uv run pytest tests/test_real_model.py
         working-directory: inference
         env:

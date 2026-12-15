@@ -505,6 +505,7 @@ export interface components {
             score: number;
             dense: components["schemas"]["Placement"] | null;
             sparse: components["schemas"]["Placement"] | null;
+            rerank: components["schemas"]["Placement"] | null;
         };
         /** SearchRequest */
         SearchRequest: {
@@ -518,6 +519,11 @@ export interface components {
              * @enum {string}
              */
             mode: "hybrid" | "dense" | "sparse";
+            /**
+             * Rerank
+             * @default false
+             */
+            rerank: boolean;
             /**
              * Limit
              * @default 10

@@ -1,0 +1,23 @@
+# Runs the models on an NVIDIA card and turns on the reranker, which is too slow for a CPU:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+# Can be combined with docker-compose.docling.yml. The image is several gigabytes larger, and the
+# first start downloads the second model (2.3 GB).
+services:
+  inference:
+    image: docgauge-inference-gpu
+    build:
+      args:
+        UV_SYNC_OPTIONS: --extra gpu
+    environment:
+      DEVICE: cuda
+      RERANKER_MODEL: &reranker-model BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  api:
+    environment:
+      DOCGAUGE_RERANKER_MODEL: *reranker-model

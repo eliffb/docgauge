@@ -370,13 +370,13 @@ pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te öl�
 | Dense | `BAAI/bge-m3` (1024 boyut, Türkçe + İngilizce), cosine, ilk 30 |
 | Sparse | PostgreSQL full-text search, ilk 30 |
 | Birleştirme | Reciprocal Rank Fusion, `k = 60` |
-| Rerank | `BAAI/bge-reranker-v2-m3`, ilk 30'dan 5'e |
+| Rerank | `BAAI/bge-reranker-v2-m3`, ilk 30 aday. Yalnızca GPU'da ve istenince (30 aday: GPU 0,56 sn, CPU 21,6 sn) |
 
 - PostgreSQL `ts_rank_cd` **BM25 değildir**. README ve raporlarda "Postgres FTS" yazılır.
 - Full-text dili belgeye göre `turkish`, `english` veya `simple` seçilir. Türkçe `I/ı` dönüşümü ayrıca yapılır, soru ile belge aynı adımlardan geçer.
 - 14 soruluk ilk denemede dense (MRR 0,95) hibritin (0,86) önündeydi. Sorular az ve tek belgeden; varsayılan mod Gün 21'deki ölçümle seçilecek.
 - Yetki filtresi (`workspace_id`) retrieval SQL'inin içindedir, sonradan uygulanmaz.
-- 6 GB VRAM'e LLM, embedding ve reranker birlikte sığmayabilir. Varsayılan: LLM GPU'da, `inference` CPU'da. CPU'da ölçülen hız parça başına 0,6 saniye (500 sayfa yaklaşık 13 dakika). M4'teki toplu indekslemede bu yavaş kalırsa `inference` için GPU imajı eklenir.
+- `inference` varsayılan olarak CPU'da, `docker-compose.gpu.yml` ile GPU'da çalışır (embedding saniyede 1,5 yerine 50 parça). Embedding ve reranker birlikte 2,4 GB VRAM kullanıyor; 6 GB'lık kartta yerel LLM'e yaklaşık 3,5 GB kalıyor. M3'te model buna göre seçilir.
 
 ### 5.5 Cevap ve kaynak doğrulama
 
@@ -409,7 +409,7 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `GET /jobs/{id}` | Durum, adım, deneme, hata |
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
 | M1 | `POST /auth/login` | 8 saatlik token; 15 dakikada hesap başına 10, adres başına 100 hatalı denemeden sonra `429` |
-| M2 | `POST /workspaces/{wid}/search` | Adım adım skorlarla; `mode`: `hybrid`, `dense`, `sparse` |
+| M2 | `POST /workspaces/{wid}/search` | Adım adım skorlarla; `mode`: `hybrid`, `dense`, `sparse`; `rerank` |
 | M3 | `POST /chat`, `GET /conversations`, `GET /conversations/{id}` | Chat SSE |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
 | M4 | `POST /datasets`, `POST /datasets/{id}/cases:import`, `POST /datasets/{id}/publish` | JSONL import |
@@ -513,7 +513,7 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 - [x] **Gün 15, Chunking:** `pipeline_configs`, `document_indexes`, `document_chunks` tabloları, chunker, worker'a bağlama
 - [x] **Gün 16, Embedding:** `inference` servisi (`/embed`, `bge-m3`), `chunk_embeddings_1024`, worker'da embedding adımı
 - [x] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /workspaces/{wid}/search`
-- [ ] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
+- [x] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
 - [ ] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
 - [ ] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
 - [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), sparse sıralama karşılaştırması (`ts_rank_cd`, `ts_rank`, BM25), belgeler, `v0.2.0`
@@ -649,4 +649,4 @@ Test yazıldı, CI yeşil, migration varsa iki yönde çalışıyor, yeni endpoi
 
 Model lisansları (14 Aralık 2026): `bge-m3` MIT, `bge-reranker-v2-m3` Apache-2.0.
 
-Eklemeden önce kontrol edilecekler: `bge-reranker-v2-m3` boyutu ve bellek ihtiyacı, pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.
+Eklemeden önce kontrol edilecekler: pypdfium2 lisans dosyası, SeaweedFS'in güncel durumu.

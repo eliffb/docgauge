@@ -1343,6 +1343,16 @@
                 "type": "null"
               }
             ]
+          },
+          "rerank": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Placement"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1350,7 +1360,8 @@
           "chunk",
           "score",
           "dense",
-          "sparse"
+          "sparse",
+          "rerank"
         ],
         "title": "SearchHit"
       },
@@ -1388,6 +1399,11 @@
             ],
             "title": "Mode",
             "default": "hybrid"
+          },
+          "rerank": {
+            "type": "boolean",
+            "title": "Rerank",
+            "default": false
           },
           "limit": {
             "type": "integer",

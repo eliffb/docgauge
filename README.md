@@ -23,7 +23,8 @@ an answer comes from and to *measure* how good it is, for different models and r
   its text. Tables are shown as tables.
 - Hybrid search (API): by meaning with [bge-m3](https://huggingface.co/BAAI/bge-m3) embeddings, also
   across Turkish and English, and by words with PostgreSQL full-text search. Every hit shows where
-  each of the two searches ranked it.
+  each of the two searches ranked it. With an NVIDIA card, a
+  [reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) can read the best 30 hits again.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -60,6 +61,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 6: Docling as an optional second parser](docs/adr/0006-docling-optional.md)
 - [ADR 7: Embeddings come from a separate service](docs/adr/0007-inference-service.md)
 - [ADR 8: Hybrid search inside PostgreSQL](docs/adr/0008-hybrid-search.md)
+- [ADR 9: The reranker is optional and runs on a GPU](docs/adr/0009-optional-reranker.md)
 
 ## Run it
 
@@ -121,6 +123,16 @@ To use the Docling parser (an image of about 4 GB, and much slower processing):
 ```
 docker compose -f docker-compose.yml -f docker-compose.docling.yml up --build
 ```
+
+With an NVIDIA card, the models run about 35 times faster, and searches can use the reranker
+(`"rerank": true`). The image has about 10 GB, and the first start downloads a second model of
+2.3 GB:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+```
+
+Both files can be combined: `-f docker-compose.yml -f docker-compose.docling.yml -f docker-compose.gpu.yml`.
 
 ## Develop
 

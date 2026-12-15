@@ -58,7 +58,7 @@ Karar: [ADR 7](../adr/0007-inference-service.md)
 
 İlke: sessizce yanlış çalışmaktansa gürültüyle dur.
 
-Kod: [embedding.py](../../backend/app/modules/providers/embedding.py)
+Kod: [inference.py](../../backend/app/modules/providers/inference.py)
 
 ## 6. pgvector
 

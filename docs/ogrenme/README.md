@@ -21,5 +21,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 15: Chunking](gun-15-chunking.md) | RAG, retrieval, chunk, token, tokenizer, örtüşme, regex, invariant, upsert |
 | [Gün 16: Embedding](gun-16-embedding.md) | Vektör, cosine, bge-m3, pgvector, servis ayırma, batch, quantization, Docker volume, retry |
 | [Gün 17: Hibrit arama](gun-17-hibrit-arama.md) | Dense, sparse, full-text search, stemming, stop word, IDF, BM25, RRF, MRR, Türkçe I/ı |
+| [Gün 18: Reranker](gun-18-reranker.md) | Bi-encoder, cross-encoder, iki aşamalı arama, GPU, CUDA, VRAM, float16, feature flag |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.
