@@ -43,6 +43,9 @@ services:
       DOCGAUGE_EMBEDDING_MODEL: &embedding-model BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181
       # Off, because it is too slow for a CPU. docker-compose.gpu.yml turns it on.
       DOCGAUGE_RERANKER_MODEL: &reranker-model ${RERANKER_MODEL:-}
+      # Language models for answers, from .env. See .env.example.
+      DOCGAUGE_LLM_MODELS: ${DOCGAUGE_LLM_MODELS:-[]}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     command: ["alembic", "upgrade", "head"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -55,6 +58,8 @@ services:
       # .env points this at ./storage, so that an API running outside Docker shares the files.
       - ${DOCGAUGE_STORAGE_MOUNT:-storage-data}:/data/storage
     ports: ["127.0.0.1:8000:8000"]
+    # Ollama runs on the host. Docker Desktop knows this name; on Linux it has to be added.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

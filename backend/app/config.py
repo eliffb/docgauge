@@ -1,9 +1,11 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
+from pydantic import AfterValidator, Field, PostgresDsn, RedisDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.modules.providers.llm.config import ModelConfig, check_unique
 
 # The secret committed in .env.example and docker-compose.yml starts with this.
 DEV_SECRET_PREFIX = "dev-only"  # noqa: S105
@@ -42,6 +44,10 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181"
     # Off without a name. Reading 30 texts per question takes 0.6 s on a GPU but 22 s on a CPU.
     reranker_model: str = ""
+
+    # Language models for answers, as a JSON list. See .env.example. Without any, questions
+    # cannot be answered, but everything else works.
+    llm_models: Annotated[list[ModelConfig], AfterValidator(check_unique)] = []
 
     # A worker that stops renewing its lease for this long is considered dead.
     # One page may take up to a minute of OCR, so do not go much below two minutes.

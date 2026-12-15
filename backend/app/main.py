@@ -2,9 +2,12 @@ from fastapi import FastAPI
 
 from app.api.errors import register_error_handlers
 from app.api.middleware import BodySizeLimitMiddleware
-from app.api.v1 import auth, documents, health, jobs, me, search
+from app.api.v1 import auth, documents, health, jobs, me, models, search
 from app.config import get_settings
 from app.core.logging import configure_logging
+
+# Same as pyproject.toml; a test checks it.
+VERSION = "0.2.0"
 
 # Room for the multipart wrapping around the file.
 MULTIPART_OVERHEAD = 64 * 1024
@@ -17,13 +20,13 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="DocGauge API",
         description="Evidence-grounded document QA and model evaluation.",
-        version="0.1.0",
+        version=VERSION,
     )
     app.add_middleware(
         BodySizeLimitMiddleware, max_bytes=settings.max_upload_bytes + MULTIPART_OVERHEAD
     )
     register_error_handlers(app)
-    for module in (health, auth, me, documents, jobs, search):
+    for module in (health, auth, me, documents, jobs, search, models):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

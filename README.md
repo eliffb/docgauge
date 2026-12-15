@@ -82,6 +82,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 9: The reranker is optional and runs on a GPU](docs/adr/0009-optional-reranker.md)
 - [ADR 10: Datasets point to public PDFs and keep evidence as page and quote](docs/adr/0010-evaluation-datasets.md)
 - [ADR 11: Retrieval settings chosen on the evaluation set](docs/adr/0011-retrieval-settings.md)
+- [ADR 12: Two adapters for language models, tested with recorded responses](docs/adr/0012-llm-providers.md)
 
 ## Run it
 
@@ -131,6 +132,8 @@ curl -H "$AUTH" -H "Content-Type: application/json" $API/workspaces/<workspace>/
 | `POST /documents/{id}/process` | Process a failed document again, or one made with older settings |
 | `DELETE /documents/{id}` | Delete the document and its file |
 | `GET /jobs/{id}` | State, attempts and error of a job |
+| `GET /models` | Language models of this installation, and whether they send text to another company |
+| `POST /models/{id}/health` | Whether a model answers, without using tokens |
 
 Create an account with your own password (there is no public registration):
 

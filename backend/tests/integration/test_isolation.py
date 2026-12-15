@@ -22,6 +22,8 @@ from tests.pdfs import text_pdf
 pytestmark = pytest.mark.integration
 
 PUBLIC = {"/api/v1/health/live", "/api/v1/health/ready", "/api/v1/auth/login"}
+# The id names a server setting that every user shares, not something a user owns.
+SHARED = {"/api/v1/models/{model_id}/health"}
 Endpoint = tuple[str, str]
 
 
@@ -34,7 +36,7 @@ def endpoints(app: FastAPI) -> list[Endpoint]:
 
 
 def call(
-    client: TestClient, endpoint: Endpoint, ids: dict[str, UUID], headers: dict[str, str]
+    client: TestClient, endpoint: Endpoint, ids: dict[str, UUID | str], headers: dict[str, str]
 ) -> tuple[int, object]:
     method, path = endpoint
     # A path parameter that is not in ids raises KeyError: add it to the fixture below.
@@ -60,7 +62,7 @@ def ids(
     make_workspace: Callable[[User], Workspace],
     storage: FilesystemStorage,
     dispatched: list[UUID],
-) -> dict[str, UUID]:
+) -> dict[str, UUID | str]:
     workspace = make_workspace(owner)
     document = build_document(workspace)
     document.status = "failed"  # so that the owner may start it again
@@ -70,11 +72,16 @@ def ids(
     job = JobRepository(db).add(document_id=document.id, config_hash="c" * 64)
     job.status = "failed"
     db.flush()
-    return {"workspace_id": workspace.id, "document_id": document.id, "job_id": job.id}
+    return {
+        "workspace_id": workspace.id,
+        "document_id": document.id,
+        "job_id": job.id,
+        "model_id": "fake",
+    }
 
 
 def test_every_private_endpoint_needs_a_token(
-    app: FastAPI, client: TestClient, ids: dict[str, UUID]
+    app: FastAPI, client: TestClient, ids: dict[str, UUID | str]
 ) -> None:
     private = [endpoint for endpoint in endpoints(app) if endpoint[1] not in PUBLIC]
 
@@ -86,14 +93,16 @@ def test_every_private_endpoint_needs_a_token(
 def test_foreign_ids_look_like_missing_ids_on_every_endpoint(
     app: FastAPI,
     client: TestClient,
-    ids: dict[str, UUID],
+    ids: dict[str, UUID | str],
     owner: User,
     make_user: Callable[[], User],
     make_workspace: Callable[[User], Workspace],
 ) -> None:
     stranger = make_user()
     make_workspace(stranger)
-    with_id = [endpoint for endpoint in endpoints(app) if "{" in endpoint[1]]
+    with_id = [
+        endpoint for endpoint in endpoints(app) if "{" in endpoint[1] and endpoint[1] not in SHARED
+    ]
     assert len(with_id) >= 8  # the list must not become empty unnoticed
 
     for endpoint in with_id:

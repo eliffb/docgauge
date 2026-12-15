@@ -1,0 +1,1 @@
+{"object":"list","data":[{"id":"qwen2.5:0.5b","object":"model","created":1796818184,"owned_by":"library"},{"id":"llama3:8b","object":"model","created":1759234854,"owned_by":"library"},{"id":"llama3:latest","object":"model","created":1759232583,"owned_by":"library"}]}

@@ -521,10 +521,13 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.
 
 ### M3: Grounded QA (hafta 6-7)
-- `openai_compatible` (Ollama ile) ve `anthropic` adapter'ları, aynı sözleşme testleri ikisine de uygulanır
-- Sürümlü prompt dosyaları, context oluşturma, kaynak doğrulama, SSE
-- PDF + chat ekranı, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama
-- **Multimodal mod:** bulunan sayfaların görüntüsünü vision modele verme
+- [x] **Gün 22, LLM sağlayıcıları:** `openai_compatible` (Ollama ile) ve `anthropic` adapter'ları, `FakeLLMProvider`, aynı sözleşme testleri üçüne de kayıtlı cevaplarla; modeller sunucu ayarından, `GET /models`, `POST /models/{id}/health`
+- [ ] **Gün 23, Cevap:** sürümlü prompt dosyası, context (`[S1]` etiketleri), kaynak doğrulama, "belgede bulunamadı"
+- [ ] **Gün 24, Chat API:** `conversations` ve `messages` tabloları, `POST /chat` SSE (`retrieval`, `token`, `citations`, `done`, `error`), konuşma listesi
+- [ ] **Gün 25, Chat ekranı:** PDF + chat, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama, hosted model uyarısı
+- [ ] **Gün 26, Yerel model:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü
+- [ ] **Gün 27, Multimodal mod:** bulunan sayfaların görüntüsünü vision modele verme
+- [ ] **Gün 28:** fake LLM ile uçtan uca test, belgeler, `v0.3.0`
 
 **Çıkış:** cevabı belgede olan ve olmayan sorular doğru davranıyor. Provider değişikliği yalnızca konfigürasyonla yapılıyor.
 

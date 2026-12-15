@@ -66,3 +66,8 @@ class RerankingDisabledError(DomainError):
 class UploadConflictError(DomainError):
     code = "upload_conflict"
     message = "The same file was being deleted. Try again."
+
+
+class ModelNotFoundError(DomainError):
+    code = "model_not_found"
+    message = "This installation offers no model with this id."
