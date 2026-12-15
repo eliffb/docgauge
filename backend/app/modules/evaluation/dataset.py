@@ -10,8 +10,6 @@ the chunking changes.
 """
 
 import json
-import re
-import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -131,32 +129,3 @@ def load_dataset(directory: Path) -> Dataset:
         return Dataset.model_validate({**manifest, "questions": questions})
     except ValueError as exc:
         raise DatasetError(str(exc)) from exc
-
-
-_HYPHENATED = re.compile(r"(\w)[-\u00ad]\s*\n\s*(\w)")  # \u00ad: soft hyphen
-_SPACE = re.compile(r"\s+")
-# Typographic quote marks and dashes, written as escapes because they look like plain ones.
-_SAME = str.maketrans(
-    {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"}
-)
-
-
-def normalize_for_match(text: str, *, join_hyphenated: bool = False) -> str:
-    """Differences that a reader does not see: line breaks, case, quote marks.
-
-    A hyphen at the end of a line is kept, or with join_hyphenated, removed with the break.
-    """
-    text = unicodedata.normalize("NFC", text)
-    text = _HYPHENATED.sub(r"\1\2" if join_hyphenated else r"\1-\2", text)
-    # Turkish first: "I".lower() would give "i" instead of "ı". English text changes the same
-    # way on both sides, so it still matches.
-    text = text.replace("İ", "i").replace("I", "ı").lower().translate(_SAME)
-    return _SPACE.sub(" ", text).strip()
-
-
-def quote_on_page(quote: str, page_text: str) -> bool:
-    """A hyphen at the end of a line may split a word ("gerek-\nli") or belong to it."""
-    wanted = normalize_for_match(quote)
-    return any(
-        wanted in normalize_for_match(page_text, join_hyphenated=join) for join in (False, True)
-    )

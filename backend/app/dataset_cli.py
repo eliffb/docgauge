@@ -15,6 +15,7 @@ import typer
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.core.text import quote_in_text
 from app.db.models import Document, User
 from app.db.repositories.search import SearchRepository, SearchScope
 from app.db.repositories.users import UserRepository
@@ -29,7 +30,6 @@ from app.modules.evaluation.dataset import (
     DatasetError,
     Question,
     load_dataset,
-    quote_on_page,
 )
 from app.modules.evaluation.retrieval import VARIANTS, as_json, markdown, run
 from app.modules.evaluation.sources import SourceError, download, pdf_path, read_pages
@@ -123,7 +123,7 @@ def dataset_check(directory: DatasetDir) -> None:
         f"{question.id}: not on page {evidence.page} of {evidence.document}: {evidence.quote!r}"
         for question in dataset.questions
         for evidence in question.evidence
-        if not quote_on_page(evidence.quote, pages[evidence.document][evidence.page - 1])
+        if not quote_in_text(evidence.quote, pages[evidence.document][evidence.page - 1])
     ]
     for problem in problems:
         typer.echo(problem, err=True)

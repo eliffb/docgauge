@@ -1,5 +1,6 @@
 """A provider without a model, for tests and for a stack without one. Never costs money."""
 
+import re
 import time
 from collections.abc import AsyncIterator, Callable
 
@@ -12,6 +13,8 @@ from app.modules.providers.llm.base import (
 )
 
 Answer = Callable[[GenerationRequest], str]
+# A word with the spaces or line breaks after it, so that joining gives the text back.
+_WORD = re.compile(r"\S+\s*")
 
 
 def last_user_text(request: GenerationRequest) -> str:
@@ -39,10 +42,10 @@ class FakeLLMProvider:
         started = time.perf_counter()
         words, finish = self._words(request)
         first_token_ms = None
-        for index, word in enumerate(words):
+        for word in words:
             if first_token_ms is None:
                 first_token_ms = (time.perf_counter() - started) * 1000
-            yield StreamEvent(delta=word if index == 0 else f" {word}")
+            yield StreamEvent(delta=word)
         yield StreamEvent(result=self._result(request, words, finish, started, first_token_ms))
 
     async def health_check(self) -> bool:
@@ -50,9 +53,12 @@ class FakeLLMProvider:
 
     def _words(self, request: GenerationRequest) -> tuple[list[str], FinishReason]:
         self.requests.append(request)
-        words = self._answer(request).split()
+        text = self._answer(request).strip()
+        words = _WORD.findall(text)
         if len(words) > request.max_output_tokens:
-            return words[: request.max_output_tokens], "length"
+            cut = words[: request.max_output_tokens]
+            cut[-1] = cut[-1].rstrip()
+            return cut, "length"
         return words, "stop"
 
     def _result(
@@ -70,7 +76,7 @@ class FakeLLMProvider:
             if isinstance(part, TextPart)
         )
         return GenerationResult(
-            content=" ".join(words),
+            content="".join(words),
             served_model=self._model,
             finish_reason=finish,
             input_tokens=len(prompt.split()),

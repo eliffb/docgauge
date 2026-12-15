@@ -135,6 +135,74 @@ def set_password(email: str, password: Password) -> None:
     typer.echo("Password changed.")
 
 
+@cli.command()
+def ask(
+    question: str,
+    email: Annotated[str, typer.Option(help="Searches the first workspace of this account.")],
+    model: Annotated[
+        str, typer.Option(help="Id from DOCGAUGE_LLM_MODELS; the first if empty.")
+    ] = "",
+) -> None:
+    """Answer a question from the documents, with checked sources. Until there is a chat."""
+    import asyncio
+
+    from app.db.repositories.documents import DocumentRepository
+    from app.modules.answering.service import AnswerService
+    from app.modules.documents.config import config_hash
+    from app.modules.providers.inference import (
+        InferenceClient,
+        InferenceEmbedder,
+        InferenceReranker,
+    )
+    from app.modules.providers.llm.config import build_provider
+    from app.modules.retrieval.service import RetrievalService
+
+    settings = get_settings()
+    configs = [c for c in settings.llm_models if not model or c.id == model]
+    if not configs:
+        _stop("No such model. Set DOCGAUGE_LLM_MODELS, see .env.example.")
+    config = configs[0]
+    client = InferenceClient(url=settings.inference_url)
+    reranker = (
+        InferenceReranker(client, model=settings.reranker_model)
+        if settings.reranker_model
+        else None
+    )
+    with get_session_factory()() as session:
+        user = UserRepository(session).find_by_email(email)
+        workspaces = WorkspaceRepository(session).list_for_user(user.id) if user else []
+        if not workspaces:
+            _stop("There is no account with this email, or it has no workspace.")
+        answers = AnswerService(
+            retrieval=RetrievalService(
+                session=session,
+                embedder=InferenceEmbedder(client, model=settings.embedding_model),
+                reranker=reranker,
+                config_hash=config_hash(),
+            ),
+            documents=DocumentRepository(session),
+            provider=build_provider(config),
+            model=config,
+            rerank=reranker is not None,  # on where it is set up (ADR 11)
+        )
+        sources = answers.find_sources(workspace_id=workspaces[0][0].id, question=question)
+    answer = asyncio.run(answers.generate(question, sources))
+
+    seconds = answer.generation.latency_ms / 1000 if answer.generation else 0
+    typer.echo(f"{config.label}, prompt {answer.prompt_version}, {seconds:.1f} s\n")
+    if not answer.found:
+        typer.echo("The documents do not answer this question.")
+        return
+    typer.echo(answer.text + (" [cut off]" if answer.truncated else ""))
+    typer.echo("")
+    for citation in answer.citations:
+        state = "verified" if citation.verified else f"NOT VERIFIED ({citation.problem})"
+        where = (
+            f"{citation.source.filename}, page {citation.page}" if citation.source else "unknown"
+        )
+        typer.echo(f"[{citation.label}] {state}, {where}: {citation.quote or ''}")
+
+
 _add_dataset_commands()
 
 if __name__ == "__main__":

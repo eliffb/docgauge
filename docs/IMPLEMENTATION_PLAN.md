@@ -522,10 +522,18 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 
 ### M3: Grounded QA (hafta 6-7)
 - [x] **Gün 22, LLM sağlayıcıları:** `openai_compatible` (Ollama ile) ve `anthropic` adapter'ları, `FakeLLMProvider`, aynı sözleşme testleri üçüne de kayıtlı cevaplarla; modeller sunucu ayarından, `GET /models`, `POST /models/{id}/health`
-- [ ] **Gün 23, Cevap:** sürümlü prompt dosyası, context (`[S1]` etiketleri), kaynak doğrulama, "belgede bulunamadı"
+- [x] **Gün 23, Cevap:** sürümlü prompt dosyası, context (`[S1]` etiketleri), kaynak doğrulama, "belgede bulunamadı"
 - [ ] **Gün 24, Chat API:** `conversations` ve `messages` tabloları, `POST /chat` SSE (`retrieval`, `token`, `citations`, `done`, `error`), konuşma listesi
 - [ ] **Gün 25, Chat ekranı:** PDF + chat, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama, hosted model uyarısı
-- [ ] **Gün 26, Yerel model:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü
+- [ ] **Gün 26, Yerel model ve cevap kalitesi:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü. Gün 23 denemesinde görülen zayıf cevaplar için:
+  - Teşhis: `ask --show-sources`, modelin gördüğü parçaları gösterir. Ölçümde her soru için iki ayrı sonuç: doğru parça ilk 5'te mi (arama), geldiyse cevap doğru mu (model).
+  - Arama tarafı: reranker açık/kapalı ve 5/8 kaynak karşılaştırması.
+  - Model tarafı: Llama 3 8B ile Türkçe'de ve biçimde daha iyi aday (ör. Qwen2.5 7B Instruct, 4-bit) karşılaştırması. Claude bir kez üst sınır olarak, yalnızca kullanıcı onayıyla.
+  - Prompt `answer-v2`: Türkçe örnek, "ilk cümlede doğrudan cevap", alıntı başlık değil destekleyen tam cümle, alıntılar yalnızca `---` altında. v1 ile aynı sorularda karşılaştırılır.
+  - Biçim: Ollama JSON şeması ile yapılandırılmış çıktı denemesi.
+  - Zayıf kanıt: en az kelime sayısı, başlık gibi görünen alıntıları ayırma.
+  - Doğrulanamayan alıntıda bir kez düzeltme isteği (süreye etkisi ölçülerek).
+  - Kural: tek soruya bakarak ayar yapılmaz. Her değişiklik `mini` setinde ölçülür ve sonuç tabloya yazılır.
 - [ ] **Gün 27, Multimodal mod:** bulunan sayfaların görüntüsünü vision modele verme
 - [ ] **Gün 28:** fake LLM ile uçtan uca test, belgeler, `v0.3.0`
 

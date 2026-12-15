@@ -357,3 +357,12 @@ async def test_the_fake_keeps_the_requests_and_cuts_long_answers() -> None:
     assert (result.content, result.finish_reason, result.output_tokens) == ("one two", "length", 2)
     assert fake.requests[0].messages[0].parts == [TextPart("one two three")]
     assert await fake.health_check()
+
+
+async def test_the_fake_keeps_line_breaks() -> None:
+    text = 'Dokuz [S1].\n---\n[S1] "dokuz üye"'
+    fake = FakeLLMProvider(lambda _: text)
+    answer = await fake.generate(request("fake", COUNT))
+    deltas, result = await streamed(fake, request("fake", COUNT))
+
+    assert answer.content == deltas == result.content == text

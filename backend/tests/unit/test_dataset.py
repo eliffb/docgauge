@@ -12,11 +12,11 @@ import pytest
 from typer.testing import CliRunner
 
 from app.cli import cli
+from app.core.text import quote_in_text
 from app.modules.evaluation.dataset import (
     DatasetError,
     SourceDocument,
     load_dataset,
-    quote_on_page,
 )
 from app.modules.evaluation.sources import SourceError, download
 from tests.pdfs import text_pdf
@@ -126,12 +126,12 @@ def test_ids_must_be_unique(tmp_path: Path) -> None:
     ],
 )
 def test_quotes_match_what_a_reader_sees(quote: str, page: str) -> None:
-    assert quote_on_page(quote, page)
+    assert quote_in_text(quote, page)
 
 
 def test_quotes_must_really_be_on_the_page() -> None:
-    assert not quote_on_page("otuz gün", "altmış gün içinde")
-    assert not quote_on_page("ılgili", "ilgili")  # "I" is "ı" in Turkish, "i" is another letter
+    assert not quote_in_text("otuz gün", "altmış gün içinde")
+    assert not quote_in_text("ılgili", "ilgili")  # "I" is "ı" in Turkish, "i" is another letter
 
 
 def source(content: bytes) -> SourceDocument:

@@ -30,6 +30,8 @@ an answer comes from and to *measure* how good it is, for different models and r
   extracted text, OCR included.
 - One command measures every search setting on that set and writes a report with the commit,
   models and dataset checksum ([results](experiments/results/)).
+- Answers from a local model (Ollama) or Claude, from the command line for now. Each source the
+  answer names is checked: the quote it gives must be in that part of the document.
 
 ## Measured
 
@@ -83,6 +85,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 10: Datasets point to public PDFs and keep evidence as page and quote](docs/adr/0010-evaluation-datasets.md)
 - [ADR 11: Retrieval settings chosen on the evaluation set](docs/adr/0011-retrieval-settings.md)
 - [ADR 12: Two adapters for language models, tested with recorded responses](docs/adr/0012-llm-providers.md)
+- [ADR 13: Answers quote their sources, and the server checks each quote](docs/adr/0013-checked-citations.md)
 
 ## Run it
 
@@ -139,6 +142,13 @@ Create an account with your own password (there is no public registration):
 
 ```
 docker compose exec api python -m app.cli create-user you@example.com
+```
+
+Ask a question with a language model from `DOCGAUGE_LLM_MODELS` (see `.env.example`; Ollama on
+the same machine works). The answer lists each source with its quote and whether it was found:
+
+```
+docker compose exec api python -m app.cli ask "How much does the cloud cost?" --email you@example.com
 ```
 
 To use the Docling parser (an image of about 4 GB, and much slower processing):
