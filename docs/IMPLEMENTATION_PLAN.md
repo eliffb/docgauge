@@ -410,7 +410,7 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M1 | `GET /me` | Kullanıcı ve workspace'leri (Gün 2) |
 | M1 | `POST /auth/login` | 8 saatlik token; 15 dakikada hesap başına 10, adres başına 100 hatalı denemeden sonra `429` |
 | M2 | `POST /workspaces/{wid}/search` | Adım adım skorlarla; `mode`: `hybrid`, `dense`, `sparse`; `rerank` |
-| M3 | `POST /chat`, `GET /conversations`, `GET /conversations/{id}` | Chat SSE |
+| M3 | `POST /workspaces/{wid}/chat`, `GET /workspaces/{wid}/conversations`, `GET`, `DELETE /conversations/{id}` | Chat SSE; konuşma yalnızca sahibine görünür |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
 | M4 | `POST /datasets`, `POST /datasets/{id}/cases:import`, `POST /datasets/{id}/publish` | JSONL import |
 | M4 | `POST /experiments`, `GET /experiments/{id}`, `GET /experiments/{id}/results` | `dry_run` maliyet tahmini verir |
@@ -523,7 +523,7 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 ### M3: Grounded QA (hafta 6-7)
 - [x] **Gün 22, LLM sağlayıcıları:** `openai_compatible` (Ollama ile) ve `anthropic` adapter'ları, `FakeLLMProvider`, aynı sözleşme testleri üçüne de kayıtlı cevaplarla; modeller sunucu ayarından, `GET /models`, `POST /models/{id}/health`
 - [x] **Gün 23, Cevap:** sürümlü prompt dosyası, context (`[S1]` etiketleri), kaynak doğrulama, "belgede bulunamadı"
-- [ ] **Gün 24, Chat API:** `conversations` ve `messages` tabloları, `POST /chat` SSE (`retrieval`, `token`, `citations`, `done`, `error`), konuşma listesi
+- [x] **Gün 24, Chat API:** `conversations` ve `messages` tabloları, `POST /workspaces/{wid}/chat` SSE (`retrieval`, `token`, `citations`, `done`, `error`), konuşma listesi ([ADR 14](adr/0014-chat-stream.md))
 - [ ] **Gün 25, Chat ekranı:** PDF + chat, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama, hosted model uyarısı
 - [ ] **Gün 26, Yerel model ve cevap kalitesi:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü. Gün 23 denemesinde görülen zayıf cevaplar için:
   - Teşhis: `ask --show-sources`, modelin gördüğü parçaları gösterir. Ölçümde her soru için iki ayrı sonuç: doğru parça ilk 5'te mi (arama), geldiyse cevap doğru mu (model).

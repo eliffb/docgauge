@@ -30,8 +30,9 @@ an answer comes from and to *measure* how good it is, for different models and r
   extracted text, OCR included.
 - One command measures every search setting on that set and writes a report with the commit,
   models and dataset checksum ([results](experiments/results/)).
-- Answers from a local model (Ollama) or Claude, from the command line for now. Each source the
-  answer names is checked: the quote it gives must be in that part of the document.
+- Answers from a local model (Ollama) or Claude, from the command line or a streaming API (the
+  chat screen is next). Each source the answer names is checked: the quote it gives must be in
+  that part of the document. Conversations are saved with what each answer was made from.
 
 ## Measured
 
@@ -86,6 +87,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 11: Retrieval settings chosen on the evaluation set](docs/adr/0011-retrieval-settings.md)
 - [ADR 12: Two adapters for language models, tested with recorded responses](docs/adr/0012-llm-providers.md)
 - [ADR 13: Answers quote their sources, and the server checks each quote](docs/adr/0013-checked-citations.md)
+- [ADR 14: Chat answers stream as events, each question on its own](docs/adr/0014-chat-stream.md)
 
 ## Run it
 
@@ -137,6 +139,10 @@ curl -H "$AUTH" -H "Content-Type: application/json" $API/workspaces/<workspace>/
 | `GET /jobs/{id}` | State, attempts and error of a job |
 | `GET /models` | Language models of this installation, and whether they send text to another company |
 | `POST /models/{id}/health` | Whether a model answers, without using tokens |
+| `POST /workspaces/{id}/chat` | Answer a question with checked sources, streamed as Server-Sent Events |
+| `GET /workspaces/{id}/conversations` | Your conversations, newest first |
+| `GET /conversations/{id}` | A conversation with its questions and answers |
+| `DELETE /conversations/{id}` | Delete a conversation |
 
 Create an account with your own password (there is no public registration):
 

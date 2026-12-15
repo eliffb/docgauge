@@ -27,5 +27,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 21: Ölçüm](gun-21-olcum.md) | Recall@k, MRR, ts_rank ve ts_rank_cd, BM25 ve IDF, asimetrik embedding, ayar başına indeks, belirlenimcilik, küçük örneklem |
 | [Gün 22: LLM sağlayıcıları](gun-22-llm-saglayicilari.md) | Adapter, Protocol, async, streaming, SSE, token, finish reason, TTFT, retry, SSRF, sözleşme testi, kayıtlı cevap |
 | [Gün 23: Cevap ve kaynak doğrulama](gun-23-cevap-ve-kaynak.md) | Grounding, halüsinasyon, prompt, sürümlü prompt, context, prompt injection, alıntı doğrulama, normalizasyon, çekimserlik |
+| [Gün 24: Chat API](gun-24-chat-api.md) | SSE, polling ve WebSocket, async generator, iptal ve shield, discriminated union, akış filtresi, property-based test, JSONB, clock_timestamp, stateless chat, query rewriting |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

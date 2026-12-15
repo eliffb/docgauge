@@ -35,7 +35,7 @@ class ModelHealth(BaseModel):
     latency_ms: float
 
 
-def _find(model_id: str) -> ModelConfig:
+def find_model(model_id: str) -> ModelConfig:
     for config in get_settings().llm_models:
         if config.id == model_id:
             return config
@@ -62,7 +62,7 @@ def list_models(_: CurrentUser) -> ModelList:
 @router.post("/models/{model_id}/health")
 async def check_model(model_id: str, _: CurrentUser) -> ModelHealth:
     """Whether the provider answers and has the model. Uses no tokens."""
-    config = _find(model_id)
+    config = find_model(model_id)
     started = time.perf_counter()
     try:
         available = await build_provider(config).health_check()

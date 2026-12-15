@@ -4,6 +4,7 @@ The endpoints come from the application itself, so a new one is checked without 
 """
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from io import BytesIO
 from typing import Any
 from uuid import UUID, uuid4
@@ -13,10 +14,16 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.api.v1.chat import get_session_opener
+from app.api.v1.search import get_embedder
+from app.config import get_settings
 from app.db.models import User, Workspace
+from app.db.repositories.chat import ChatRepository
 from app.db.repositories.jobs import JobRepository
+from app.modules.providers.llm.config import ModelConfig
 from app.storage.filesystem import FilesystemStorage
 from tests.integration.conftest import auth_header, build_document
+from tests.integration.test_evaluation import Embedder
 from tests.pdfs import text_pdf
 
 pytestmark = pytest.mark.integration
@@ -43,6 +50,8 @@ def call(
     body: dict[str, Any] = {}
     if path.endswith("/search"):
         body = {"json": {"query": "x", "mode": "sparse"}}
+    elif path.endswith("/chat"):
+        body = {"json": {"question": "x", "model_id": "fake"}}
     elif method == "POST":
         body = {"files": {"file": ("a.pdf", text_pdf("new"), "application/pdf")}}
     response = client.request(method, path.format(**ids), headers=headers, **body)
@@ -57,6 +66,8 @@ def owner(make_user: Callable[[], User]) -> User:
 
 @pytest.fixture
 def ids(
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
     db: Session,
     owner: User,
     make_workspace: Callable[[User], Workspace],
@@ -72,11 +83,20 @@ def ids(
     job = JobRepository(db).add(document_id=document.id, config_hash="c" * 64)
     job.status = "failed"
     db.flush()
+    conversation = ChatRepository(db).add_conversation(
+        workspace_id=workspace.id, user_id=owner.id, title="x", document_ids=None
+    )
+    # The chat of the owner works without a model server or an inference server.
+    fake = ModelConfig(id="fake", label="Fake", provider="fake", model="fake")
+    monkeypatch.setattr(get_settings(), "llm_models", [fake])
+    app.dependency_overrides[get_embedder] = Embedder
+    app.dependency_overrides[get_session_opener] = lambda: lambda: nullcontext(db)
     return {
         "workspace_id": workspace.id,
         "document_id": document.id,
         "job_id": job.id,
         "model_id": "fake",
+        "conversation_id": conversation.id,
     }
 
 

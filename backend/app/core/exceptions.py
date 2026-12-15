@@ -71,3 +71,13 @@ class UploadConflictError(DomainError):
 class ModelNotFoundError(DomainError):
     code = "model_not_found"
     message = "This installation offers no model with this id."
+
+
+class ModelUnavailableError(DomainError):
+    code = "model_unavailable"
+    message = "This model is not set up completely on the server: its API key is missing."
+
+
+class ConversationNotFoundError(DomainError):
+    code = "conversation_not_found"
+    message = "Conversation not found."

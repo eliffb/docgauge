@@ -17,9 +17,9 @@ MIN_QUOTE_CHARS = 8
 
 # [S1], [S1, S3], [S1][S2]
 _MARKER = re.compile(r"\[\s*(S\d+(?:\s*[,;]\s*S\d+)*)\s*\]", re.IGNORECASE)
-_SEPARATOR = re.compile(r"^\s*(?:-{3,}|_{3,}|\*{3,})\s*$", re.MULTILINE)
+SEPARATOR = re.compile(r"^\s*(?:-{3,}|_{3,}|\*{3,})\s*$", re.MULTILINE)
 # [S2] "quote", also with a colon or dash, typographic or no quote marks.
-_QUOTE_LINE = re.compile(
+QUOTE_LINE = re.compile(
     r"^\s*[-*]?\s*\[\s*(S\d+)\s*\]\s*[:\-\u2013]?\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE
 )
 _QUOTE_MARKS = "\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb"
@@ -64,20 +64,20 @@ def parse_answer(output: str, sources: list[Source]) -> ParsedAnswer:
 
 def _split(output: str) -> tuple[str, dict[str, str]]:
     """The answer, and the quote of each source after the separator line."""
-    parts = _SEPARATOR.split(output, maxsplit=1)
+    parts = SEPARATOR.split(output, maxsplit=1)
     if len(parts) == 2:
         text, tail = parts
     else:
         # No separator: quote lines are the lines at the end that start with a source.
         lines = output.splitlines()
         cut = len(lines)
-        while cut > 0 and (_QUOTE_LINE.match(lines[cut - 1]) or not lines[cut - 1].strip()):
+        while cut > 0 and (QUOTE_LINE.match(lines[cut - 1]) or not lines[cut - 1].strip()):
             cut -= 1
         text, tail = "\n".join(lines[:cut]), "\n".join(lines[cut:])
         if not text.strip():  # the whole answer is quote lines: keep it as the answer
             text = tail
     quotes: dict[str, str] = {}
-    for label, quote in _QUOTE_LINE.findall(tail):
+    for label, quote in QUOTE_LINE.findall(tail):
         cleaned = quote.strip().strip(_QUOTE_MARKS).strip()
         if _says_unused(cleaned):
             continue  # a line for a source that the answer does not use

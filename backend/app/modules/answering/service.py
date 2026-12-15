@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, replace
 from uuid import UUID
 
@@ -8,7 +8,12 @@ from app.db.repositories.documents import DocumentRepository
 from app.modules.answering.citations import Citation, parse_answer
 from app.modules.answering.context import Source, format_sources, number_sources
 from app.modules.answering.prompts import Prompt, load_prompt
-from app.modules.providers.llm.base import GenerationResult, LLMProvider, Message
+from app.modules.providers.llm.base import (
+    GenerationResult,
+    LLMProvider,
+    Message,
+    StreamEvent,
+)
 from app.modules.providers.llm.config import ModelConfig
 from app.modules.retrieval.service import RetrievalService
 
@@ -71,11 +76,29 @@ class AnswerService:
 
     async def generate(self, question: str, sources: list[Source]) -> Answer:
         if not sources:
-            # Nothing to read: asking the model would only invite an answer from its memory.
-            return self._answer("", found=False, sources=[], generation=None)
+            return self.nothing_found()
         request = self._model.request(self.messages(question, sources))
         generation = await self._provider.generate(request)
         return self.finish(generation, sources)
+
+    def stream(self, question: str, sources: list[Source]) -> AsyncIterator[StreamEvent]:
+        """The model's output piece by piece. Pass the last event's result to finish.
+
+        Call only with sources: without them, nothing_found is the answer.
+        """
+        return self._provider.stream(self._model.request(self.messages(question, sources)))
+
+    def nothing_found(self) -> Answer:
+        # Nothing to read: asking the model would only invite an answer from its memory.
+        return self._answer("", found=False, sources=[], generation=None)
+
+    @property
+    def model(self) -> ModelConfig:
+        return self._model
+
+    @property
+    def prompt(self) -> Prompt:
+        return self._prompt
 
     def finish(self, generation: GenerationResult, sources: list[Source]) -> Answer:
         """The answer from the model's whole output. Also for a streamed one."""
