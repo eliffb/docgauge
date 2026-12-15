@@ -1,0 +1,111 @@
+# Evaluation datasets
+
+Questions about public documents, each with the page where the answer is. They measure how
+well DocGauge finds and answers things, and they decide settings instead of guesses.
+
+The PDFs are not part of the repository. Each dataset lists where to download them and their
+SHA-256 checksum, so everybody gets exactly the same files.
+
+## `mini`
+
+The first, small set: 5 documents (186 pages), 40 questions, all in the `dev` split. It is used to
+choose the retrieval settings, so it must not be used to report final results.
+
+| Document | Language | Pages | Why it is here |
+|---|---|---|---|
+| Personal Data Protection Law, Official Gazette 2016 | Turkish | 19 | Scanned, every page needs OCR; a scanned table |
+| Consumer Protection Law | Turkish | 53 | Long legal text, footnotes about amendments |
+| Municipal Revenue Law | Turkish | 34 | Tariff tables with amounts |
+| NIST AI Risk Management Framework 1.0 | English | 48 | Tables that run over several pages |
+| NIST Cybersecurity Framework 2.0 | English | 32 | Tables of identifiers |
+
+| Question type | Count | |
+|---|---|---|
+| `fact` | 14 | One statement on one page |
+| `numeric` | 5 | A number, a period or an amount |
+| `table` | 7 | The answer is in a table |
+| `multi_page` | 6 | The answer needs two pages |
+| `unanswerable` | 8 | None of the documents answers it; a good system says so |
+
+Five questions are asked in the other language than their document (Turkish about English and
+the other way round), because the embedding model is meant to handle that.
+
+**How the questions were made:** drafted with the help of a language model from the page texts
+that DocGauge extracts, then checked by `dataset check` (every quote is on its page). Their status
+is `draft` until a person has compared them with the documents; such a review changes it to
+`verified`.
+
+### Licences
+
+- Turkish legislation published officially may be reproduced freely (article 31 of Law No. 5846
+  on Intellectual and Artistic Works).
+- NIST publications are works of the U.S. federal government and not subject to copyright in the
+  United States (17 U.S.C. 105).
+
+The quotes in the questions are short excerpts of these documents.
+
+## Format
+
+A dataset is a directory with two files.
+
+`documents.json`: the name, the version and the documents.
+
+```json
+{
+  "id": "tr-tuketici",
+  "language": "tr",
+  "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6502.pdf",
+  "sha256": "943f70aa…",
+  "pages": 53,
+  "license": "…"
+}
+```
+
+`questions.jsonl`: one question per line.
+
+```json
+{"id": "tuketici-04", "split": "dev", "language": "tr", "type": "numeric",
+ "question": "Tüketici, tüketici kredisi sözleşmesinden kaç gün içinde cayabilir?",
+ "answer": "On dört gün içinde, gerekçe göstermeden ve cezai şart ödemeden.",
+ "answer_format": "number",
+ "evidence": [{"document": "tr-tuketici", "page": 10,
+               "quote": "cezai şart ödemeksizin tüketici kredisi sözleşmesinden cayma hakkına sahiptir"}],
+ "status": "draft"}
+```
+
+Rules, checked when a dataset is loaded:
+
+- Evidence is a page and a quote, not a chunk. Chunks change with the settings; pages do not.
+- For `multi_page`, every evidence page holds a part of the answer. For the other types, each
+  evidence page answers the question on its own.
+- Unanswerable questions have no answer and no evidence. All others have both.
+- Unknown fields are errors, so that a typo does not silently drop a field.
+
+## Commands
+
+From `backend/`:
+
+```bash
+uv run python -m app.cli dataset download ../datasets/mini   # download and compare checksums
+```
+
+`check` and `pages` read the pages exactly like the worker does, OCR included. Tesseract is part
+of the backend image, so they run there. From the repository root:
+
+```bash
+docker compose run --rm --no-deps -v ./datasets:/datasets worker \
+  python -m app.cli dataset check /datasets/mini
+```
+
+- `dataset check`: is every quote on its page? Prints the number of questions per type, language
+  and status. Fails when a quote is missing.
+- `dataset pages`: writes the text of every page to `datasets/.cache/<name>/pages/`, to write and
+  review questions against.
+
+Downloads and page texts are kept in `datasets/.cache/`, which git ignores. In Git Bash on
+Windows, put `MSYS_NO_PATHCONV=1` before the command. On Linux, add `--user "$(id -u)"` so that
+the container may write to the folder.
+
+If a source changes its file, `download` stops with "the file at the source has changed". The
+questions were written for the old file; check them against the new one before replacing the
+checksum.

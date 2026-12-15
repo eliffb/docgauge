@@ -23,5 +23,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 17: Hibrit arama](gun-17-hibrit-arama.md) | Dense, sparse, full-text search, stemming, stop word, IDF, BM25, RRF, MRR, Türkçe I/ı |
 | [Gün 18: Reranker](gun-18-reranker.md) | Bi-encoder, cross-encoder, iki aşamalı arama, GPU, CUDA, VRAM, float16, feature flag |
 | [Gün 19: Arama ekranı](gun-19-arama-ekrani.md) | Açıklanabilirlik, karşılaştırılamayan puanlar, capability discovery, özel veriler ve adres, staleTime |
+| [Gün 20: Veri seti](gun-20-veri-seti.md) | Ground truth, lisans, SHA-256, tekrar üretilebilirlik, sayfa + alıntı kanıtı, çekimserlik, dev/test, overfitting |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

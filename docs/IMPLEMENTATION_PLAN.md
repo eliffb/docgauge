@@ -515,7 +515,7 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 - [x] **Gün 17, Arama:** dense, sparse (Postgres FTS) ve RRF, `POST /workspaces/{wid}/search`
 - [x] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
 - [x] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
-- [ ] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
+- [x] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
 - [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), sparse sıralama karşılaştırması (`ts_rank_cd`, `ts_rank`, BM25), belgeler, `v0.2.0`
 
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.

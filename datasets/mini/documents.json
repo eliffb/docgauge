@@ -1,0 +1,57 @@
+{
+  "name": "mini",
+  "version": 1,
+  "description": "Five Turkish and English documents with 40 questions, used to choose the retrieval settings. Every question belongs to the dev split.",
+  "documents": [
+    {
+      "id": "tr-kvkk-scan",
+      "title": "6698 sayılı Kişisel Verilerin Korunması Kanunu (Resmî Gazete, 7 Nisan 2016, sayı 29677)",
+      "language": "tr",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2016/04/20160407-8.pdf",
+      "sha256": "8f0b6d87ff395c02e7270ffee451b877008e000f7c1545592186988bdc2dbd15",
+      "pages": 19,
+      "license": "Legislation published in the Official Gazette; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Scanned pages without a text layer: every page goes through OCR. The text as first published, before later amendments."
+    },
+    {
+      "id": "tr-tuketici",
+      "title": "6502 sayılı Tüketicinin Korunması Hakkında Kanun (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6502.pdf",
+      "sha256": "943f70aa212af092d04aa9d1035f756ff513261042adb6932a98fa3a92cd2c46",
+      "pages": 53,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Consolidated text with a text layer. It changes when the law is amended; the checksum then fails on purpose."
+    },
+    {
+      "id": "tr-belediye-gelirleri",
+      "title": "2464 sayılı Belediye Gelirleri Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.2464.pdf",
+      "sha256": "69dfb2d6bd6067863572ee58881f314842b9b557e8b2b1120a541b0fcf9910ed",
+      "pages": 34,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Tariff tables with amounts, and many footnotes about amendments."
+    },
+    {
+      "id": "en-nist-ai-rmf",
+      "title": "NIST AI 100-1: Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
+      "pages": 48,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Two-column layout in parts, tables of categories and subcategories."
+    },
+    {
+      "id": "en-nist-csf",
+      "title": "NIST CSWP 29: The NIST Cybersecurity Framework (CSF) 2.0",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c",
+      "pages": 32,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Tables of functions and categories, figures."
+    }
+  ]
+}

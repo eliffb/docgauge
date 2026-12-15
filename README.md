@@ -25,6 +25,9 @@ an answer comes from and to *measure* how good it is, for different models and r
   across Turkish and English, and by words with PostgreSQL full-text search. Every hit links to its page
   and shows where each of the two searches ranked it. With an NVIDIA card, a
   [reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) can read the best 30 hits again.
+- An evaluation set of 40 Turkish and English questions on 5 public documents, each with the
+  page of its answer ([datasets](datasets/README.md)). A command checks every quote against the
+  extracted text, OCR included.
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -62,6 +65,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 7: Embeddings come from a separate service](docs/adr/0007-inference-service.md)
 - [ADR 8: Hybrid search inside PostgreSQL](docs/adr/0008-hybrid-search.md)
 - [ADR 9: The reranker is optional and runs on a GPU](docs/adr/0009-optional-reranker.md)
+- [ADR 10: Datasets point to public PDFs and keep evidence as page and quote](docs/adr/0010-evaluation-datasets.md)
 
 ## Run it
 
