@@ -13,6 +13,9 @@ from threading import Lock
 from typing import Any, Literal, Protocol
 
 Device = Literal["cpu", "cuda"]
+# Some models, such as Qwen3-Embedding, expect an instruction before a question but not before
+# the texts they search. Models without such prompts treat both the same.
+TextKind = Literal["query", "document"]
 
 FAKE = "fake"
 FAKE_DIMENSIONS = 1024
@@ -26,7 +29,7 @@ _lock = Lock()
 
 
 class EmbeddingModel(Protocol):
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: TextKind = "document") -> list[list[float]]:
         """Vectors of length 1."""
         ...
 
@@ -44,7 +47,7 @@ def _words(text: str) -> list[str]:
 class FakeEmbeddingModel:
     """For tests: no download, instant, and texts with common words get similar vectors."""
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: TextKind = "document") -> list[list[float]]:
         return [self._embed(text) for text in texts]
 
     def _embed(self, text: str) -> list[float]:
@@ -99,10 +102,13 @@ class SentenceTransformerModel:
         self._model = _load(SentenceTransformer, name, revision, device=device, cache_dir=cache_dir)
         self._batch_size = BATCH_SIZE[device]
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: TextKind = "document") -> list[list[float]]:
+        # The prompts come with the model, in config_sentence_transformers.json.
+        prompt_name = kind if self._model.prompts.get(kind) else None
         with _lock:
             vectors = self._model.encode(
                 texts,
+                prompt_name=prompt_name,
                 batch_size=self._batch_size,
                 normalize_embeddings=True,
                 show_progress_bar=False,

@@ -1,6 +1,6 @@
 # ADR 8: Hybrid search inside PostgreSQL
 
-**Status:** accepted, December 2026. The default mode is to be confirmed by measurement.
+**Status:** accepted, December 2026. Partly replaced by [ADR 11](0011-retrieval-settings.md), which confirms the default mode by measurement.
 
 ## Context
 

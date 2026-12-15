@@ -106,6 +106,23 @@ Downloads and page texts are kept in `datasets/.cache/`, which git ignores. In G
 Windows, put `MSYS_NO_PATHCONV=1` before the command. On Linux, add `--user "$(id -u)"` so that
 the container may write to the folder.
 
+### Measuring the search
+
+`dataset evaluate` needs the running stack (database, worker, inference service). It uploads the
+documents into a workspace "Evaluation: mini v1" of the given account, waits until the worker has
+processed them with the current settings, and asks every question with each search setting:
+
+```bash
+docker compose run --rm -v ./datasets:/datasets -v ./experiments:/experiments api \
+  python -m app.cli dataset evaluate /datasets/mini --owner you@example.com
+```
+
+It prints Recall@1, Recall@5, MRR@10 and the median time per setting, broken down by question
+type and language, and writes the same as Markdown and every single result as JSON to
+`experiments/results/`. Running it again reuses the processed documents; after a change of
+settings (for example another embedding model) it processes them again first. The documents stay
+in the workspace, so the searches can be repeated in the web app.
+
 If a source changes its file, `download` stops with "the file at the source has changed". The
 questions were written for the old file; check them against the new one before replacing the
 checksum.

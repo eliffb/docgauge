@@ -45,7 +45,7 @@ class RecordingEmbedder:
         self.batches: list[list[str]] = []
         self._error = error
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: str = "document") -> list[list[float]]:
         if self._error:
             raise self._error
         first = sum(map(len, self.batches))
@@ -396,7 +396,7 @@ def test_preparing_for_search_is_visible(
     seen: list[object] = []
 
     class LookingEmbedder(RecordingEmbedder):
-        def embed(self, texts: list[str]) -> list[list[float]]:
+        def embed(self, texts: list[str], kind: str = "document") -> list[list[float]]:
             _, document, _ = load(sessions, job_id)
             with sessions() as session:
                 seen.append(summarize([document], session)[0].progress)

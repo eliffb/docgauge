@@ -43,10 +43,18 @@ def answer(model: str, *vectors: list[float]) -> Handler:
 def test_sends_the_texts_and_returns_the_vectors() -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         assert str(request.url) == "http://inference/embed"
-        assert json.loads(request.content) == {"texts": ["bir", "iki"]}
+        assert json.loads(request.content) == {"texts": ["bir", "iki"], "kind": "document"}
         return answer("m@1", VECTOR, VECTOR)(request)
 
     assert embedder(handler).embed(["bir", "iki"]) == [VECTOR, VECTOR]
+
+
+def test_a_question_is_sent_as_a_query() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert json.loads(request.content) == {"texts": ["kaç gün?"], "kind": "query"}
+        return answer("m@1", VECTOR)(request)
+
+    assert embedder(handler).embed(["kaç gün?"], "query") == [VECTOR]
 
 
 @pytest.mark.parametrize(

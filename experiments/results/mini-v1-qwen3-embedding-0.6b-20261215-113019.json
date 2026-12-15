@@ -1,0 +1,1975 @@
+{
+  "dataset": {
+    "name": "mini",
+    "version": 1,
+    "questions_sha256": "b2da7ead5997306166a4470816bcaf8d02dc4554a23bc31b80595e5b677a4458"
+  },
+  "created_at": "2026-12-15T11:30:19+00:00",
+  "git_sha": "be096e6-dirty",
+  "config_hash": "ee0e2b6cd4e8d2ab32bb17008c5cb2f2875136079dafc79ea3b1bbe601e692fb",
+  "pipeline": {
+    "parser": {
+      "name": "pdfium",
+      "version": "2"
+    },
+    "ocr": {
+      "name": "tesseract",
+      "version": "1",
+      "languages": "tur+eng",
+      "dpi": 300,
+      "below_chars": 20
+    },
+    "chunker": {
+      "name": "sections",
+      "version": "1",
+      "max_chars": 1300,
+      "min_chars": 400,
+      "overlap_chars": 200
+    },
+    "search_text": {
+      "version": "1"
+    },
+    "embedding": {
+      "model": "Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+    },
+    "full_text": {
+      "version": "1"
+    }
+  },
+  "reranker_model": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "inference": {
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "reranker_model": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "device": "cuda"
+  },
+  "variants": [
+    {
+      "variant": {
+        "name": "dense",
+        "mode": "dense",
+        "rerank": false,
+        "sparse_ranking": "ts_rank"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.578125,
+        "recall_at_5": 0.875,
+        "mrr": 0.711359126984127,
+        "median_milliseconds": 53.98437800022293
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 790.2
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 158.8
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 100.6
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.5
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.3
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.1
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 74.1
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 56.7
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 55.3
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 55.6
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 54.0
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": 9,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 58.9
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.4
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.5
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 52.5
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 52.1
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.7
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.0
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.5
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.5
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.5
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 52.4
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.0
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.0
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 7,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 52.9
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 58.5
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.3
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 51.6
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 7,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 52.7
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.5
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 53.8
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 52.6
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "sparse (ts_rank_cd)",
+        "mode": "sparse",
+        "rerank": false,
+        "sparse_ranking": "ts_rank_cd"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.421875,
+        "recall_at_5": 0.78125,
+        "mrr": 0.6310763888888888,
+        "median_milliseconds": 8.518859000105294
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 16.7
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 10.5
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.2
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 10.1
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 10,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 11.7
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.6
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 11.3
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.8
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 10.4
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 9.0
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.7
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 8.9
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.2
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.7
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.8
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.4
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 9.2
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.9
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 7.4
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 6,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 8.5
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.8
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.3
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 10.8
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.8
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 9,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 8.4
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 6.7
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.5
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.0
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.1
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.1
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 9.2
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 8.5
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "sparse (ts_rank)",
+        "mode": "sparse",
+        "rerank": false,
+        "sparse_ranking": "ts_rank"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.578125,
+        "recall_at_5": 0.859375,
+        "mrr": 0.728125,
+        "median_milliseconds": 7.249398000112706
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 11.0
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.2
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.1
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.5
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 10.3
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.1
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.0
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.1
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 8.0
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.9
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.1
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 7.3
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.2
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.5
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.6
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.1
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.2
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.4
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 6.9
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.8
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.7
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.5
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.2
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.4
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 10,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 6.7
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.2
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.1
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.7
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.1
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 6.3
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 7.7
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 8.0
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "sparse (BM25)",
+        "mode": "sparse",
+        "rerank": false,
+        "sparse_ranking": "bm25"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.578125,
+        "recall_at_5": 0.90625,
+        "mrr": 0.7484375,
+        "median_milliseconds": 131.49894400021367
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 138.8
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 138.0
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 84.9
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 128.6
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 142.9
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 142.9
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 219.2
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 131.0
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 153.5
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 135.2
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 110.5
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 191.2
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 131.5
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 112.1
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 186.5
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 131.7
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 132.6
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 70.9
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 132.0
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 99.8
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 87.3
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 64.6
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 158.6
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 98.1
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 109.7
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 76.3
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 81.6
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 182.1
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.3
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 65.1
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 122.9
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 152.1
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "hybrid (ts_rank_cd)",
+        "mode": "hybrid",
+        "rerank": false,
+        "sparse_ranking": "ts_rank_cd"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.546875,
+        "recall_at_5": 0.90625,
+        "mrr": 0.7519097222222222,
+        "median_milliseconds": 62.911443000302825
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 170.1
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 131.7
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.1
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 61.6
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 66.3
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.8
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 62.8
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 75.1
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 68.9
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.0
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.0
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 61.1
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 61.7
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.7
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 81.9
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 146.1
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 161.3
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 114.8
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": 9,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 70.0
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 71.7
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.6
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.6
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 67.5
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 61.5
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 5,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 73.5
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 71.1
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 66.7
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.0
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 56.4
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.0
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 62.9
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.0
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "hybrid (ts_rank)",
+        "mode": "hybrid",
+        "rerank": false,
+        "sparse_ranking": "ts_rank"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.671875,
+        "recall_at_5": 0.859375,
+        "mrr": 0.8078497023809523,
+        "median_milliseconds": 59.1208670002743
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.5
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.6
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.1
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.4
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.7
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.1
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 60.6
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.1
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.1
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.8
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.8
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 63.6
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 61.4
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.7
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 78.0
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 77.2
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 67.9
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 59.4
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 61.6
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.7
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 95.3
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.5
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.1
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.3
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 8,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 59.0
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 58.3
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 58.9
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 60.3
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 7,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 62.4
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.8
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 57.9
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 58.4
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "hybrid (BM25)",
+        "mode": "hybrid",
+        "rerank": false,
+        "sparse_ranking": "bm25"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.640625,
+        "recall_at_5": 0.859375,
+        "mrr": 0.7730034722222222,
+        "median_milliseconds": 190.08559099984268
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 191.3
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 192.6
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 137.1
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 170.2
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 160.7
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 152.7
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 229.7
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 192.6
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 213.8
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 195.2
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 165.0
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": null,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 244.8
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 189.6
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 173.9
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 228.9
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 185.1
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 216.0
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 153.9
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": 9,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 218.0
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 189.9
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 169.0
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 143.5
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 245.6
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 253.6
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 8,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.0,
+          "milliseconds": 250.6
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 0.5,
+          "milliseconds": 151.4
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 159.8
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 190.1
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 152.2
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 159.1
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 196.4
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 4,
+          "recall_at_1": 0.0,
+          "recall_at_5": 0.5,
+          "milliseconds": 228.4
+        }
+      ]
+    },
+    {
+      "variant": {
+        "name": "hybrid (ts_rank) + rerank",
+        "mode": "hybrid",
+        "rerank": true,
+        "sparse_ranking": "ts_rank"
+      },
+      "summary": {
+        "questions": 32,
+        "recall_at_1": 0.875,
+        "recall_at_5": 1.0,
+        "mrr": 0.9427083333333334,
+        "median_milliseconds": 479.61597199991957
+      },
+      "questions": [
+        {
+          "id": "kvkk-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 711.7
+        },
+        {
+          "id": "kvkk-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 589.1
+        },
+        {
+          "id": "kvkk-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 461.3
+        },
+        {
+          "id": "kvkk-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 492.1
+        },
+        {
+          "id": "kvkk-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 412.3
+        },
+        {
+          "id": "kvkk-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 479.6
+        },
+        {
+          "id": "kvkk-07",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 480.1
+        },
+        {
+          "id": "tuketici-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 428.0
+        },
+        {
+          "id": "tuketici-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 427.5
+        },
+        {
+          "id": "tuketici-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 431.0
+        },
+        {
+          "id": "tuketici-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 427.0
+        },
+        {
+          "id": "tuketici-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 427.1
+        },
+        {
+          "id": "tuketici-06",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 510.0
+        },
+        {
+          "id": "tuketici-07",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 524.4
+        },
+        {
+          "id": "belediye-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 481.7
+        },
+        {
+          "id": "belediye-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 518.3
+        },
+        {
+          "id": "belediye-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 486.1
+        },
+        {
+          "id": "belediye-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 518.1
+        },
+        {
+          "id": "belediye-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 532.5
+        },
+        {
+          "id": "belediye-06",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 523.0
+        },
+        {
+          "id": "airmf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 437.4
+        },
+        {
+          "id": "airmf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 482.0
+        },
+        {
+          "id": "airmf-03",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 566.1
+        },
+        {
+          "id": "airmf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 438.1
+        },
+        {
+          "id": "airmf-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 434.2
+        },
+        {
+          "id": "airmf-06",
+          "first_hit": 1,
+          "recall_at_1": 0.5,
+          "recall_at_5": 1.0,
+          "milliseconds": 463.1
+        },
+        {
+          "id": "csf-01",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 397.6
+        },
+        {
+          "id": "csf-02",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 425.8
+        },
+        {
+          "id": "csf-03",
+          "first_hit": 3,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 396.1
+        },
+        {
+          "id": "csf-04",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 507.9
+        },
+        {
+          "id": "csf-05",
+          "first_hit": 1,
+          "recall_at_1": 1.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 425.2
+        },
+        {
+          "id": "csf-06",
+          "first_hit": 2,
+          "recall_at_1": 0.0,
+          "recall_at_5": 1.0,
+          "milliseconds": 479.2
+        }
+      ]
+    }
+  ]
+}

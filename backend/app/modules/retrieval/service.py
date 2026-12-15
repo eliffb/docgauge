@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import RerankingDisabledError, SearchUnavailableError
 from app.core.text import with_headings
-from app.db.repositories.search import FoundChunk, SearchRepository, SearchScope
+from app.db.repositories.search import (
+    DEFAULT_SPARSE_RANKING,
+    FoundChunk,
+    SearchRepository,
+    SearchScope,
+    SparseRanking,
+)
 from app.modules.providers.inference import Embedder, InferenceUnavailableError, Reranker
 from app.modules.retrieval.fusion import reciprocal_rank_fusion
 
@@ -66,6 +72,7 @@ class RetrievalService:
         mode: SearchMode = "hybrid",
         rerank: bool = False,
         limit: int = 10,
+        sparse_ranking: SparseRanking = DEFAULT_SPARSE_RANKING,
     ) -> SearchResult:
         """The best chunks for a question. The caller checks that the user is a member."""
         if rerank and self._reranker is None:
@@ -74,7 +81,11 @@ class RetrievalService:
         scope = SearchScope(workspace_id, self._config_hash, document_ids)
         dense = {} if mode == "sparse" else _places(self._dense(scope, query))
         sparse = (
-            {} if mode == "dense" else _places(self._search.sparse(scope, query, limit=CANDIDATES))
+            {}
+            if mode == "dense"
+            else _places(
+                self._search.sparse(scope, query, limit=CANDIDATES, ranking=sparse_ranking)
+            )
         )
         scores = reciprocal_rank_fusion([list(dense), list(sparse)])
         best = list(scores)[: CANDIDATES if rerank else limit]
@@ -98,6 +109,7 @@ class RetrievalService:
             "search_finished",
             mode=mode,
             rerank=rerank,
+            sparse_ranking=sparse_ranking,
             dense=len(dense),
             sparse=len(sparse),
             hits=len(result.hits),
@@ -107,7 +119,7 @@ class RetrievalService:
 
     def _dense(self, scope: SearchScope, query: str) -> list[tuple[UUID, float]]:
         try:
-            (embedding,) = self._embedder.embed([query])
+            (embedding,) = self._embedder.embed([query], "query")
         except InferenceUnavailableError as exc:
             # No silent fallback to words only: the results would be worse without a reason.
             raise SearchUnavailableError from exc

@@ -125,7 +125,8 @@ export function Search({
               name="rerank"
               type="checkbox"
               disabled={!rerankingAvailable}
-              defaultChecked={rerankingAvailable && request?.rerank}
+              // On by default: it was the largest gain on the evaluation set (ADR 11).
+              defaultChecked={rerankingAvailable && (request?.rerank ?? true)}
             />
             Rerank the best results
           </label>

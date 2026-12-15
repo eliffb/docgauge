@@ -1,6 +1,6 @@
 # ADR 9: The reranker is optional and runs on a GPU
 
-**Status:** accepted, December 2026
+**Status:** accepted, December 2026. Partly replaced by [ADR 11](0011-retrieval-settings.md).
 
 ## Context
 

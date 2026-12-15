@@ -139,6 +139,10 @@ test("a question finds its page, and each result shows how it was found", async 
     .getByRole("link", { name: "Search" })
     .click();
   const question = page.getByRole("searchbox", { name: "Question" });
+  // On by default where a reranker is set up, as in the e2e stack.
+  const rerank = page.getByLabel("Rerank the best results");
+  await expect(rerank).toBeChecked();
+  await rerank.uncheck();
   await question.fill(`fesih süresi ${run}`);
   await page.getByRole("button", { name: "Search" }).click();
   const first = page.getByRole("region", { name: "Results" }).getByRole("listitem").first();
@@ -151,7 +155,7 @@ test("a question finds its page, and each result shows how it was found", async 
   await expect(origin).not.toContainText("Reranker");
 
   // The e2e stack has a fake reranker: the share of the words of the question in the text.
-  await page.getByLabel("Rerank the best results").check();
+  await rerank.check();
   await page.getByRole("button", { name: "Search" }).click();
   await expect(origin).toContainText("Reranker: #1 (1.00)");
 

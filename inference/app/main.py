@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.models import Device, load_embedding_model, load_reranker
+from app.models import Device, TextKind, load_embedding_model, load_reranker
 
 MAX_TEXTS = 32
 MAX_TEXT_CHARS = 8000
@@ -22,6 +22,8 @@ Texts = Annotated[list[Text], Field(min_length=1, max_length=MAX_TEXTS)]
 
 class EmbedRequest(BaseModel):
     texts: Texts
+    # "query" for a question, "document" for the texts that are searched.
+    kind: TextKind = "document"
 
 
 class EmbedResponse(BaseModel):
@@ -71,7 +73,8 @@ def create_app(
     @app.post("/embed")
     def embed(body: EmbedRequest, request: Request) -> EmbedResponse:
         return EmbedResponse(
-            model=embedding_model, embeddings=request.app.state.embedding.embed(body.texts)
+            model=embedding_model,
+            embeddings=request.app.state.embedding.embed(body.texts, body.kind),
         )
 
     @app.post("/rerank")

@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Sequence
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx2
 import structlog
@@ -24,8 +24,12 @@ class InferenceUnavailableError(Exception):
     """The service cannot be reached or does not answer. Trying again later may help."""
 
 
+# Some models expect an instruction before a question, but not before the texts they search.
+TextKind = Literal["query", "document"]
+
+
 class Embedder(Protocol):
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: TextKind = "document") -> list[list[float]]:
         """One vector of length 1 per text, in the same order."""
         ...
 
@@ -85,8 +89,8 @@ class InferenceEmbedder:
         self._client = client
         self._model = model
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
-        answer = self._client.post("/embed", {"texts": texts}, _Embeddings)
+    def embed(self, texts: list[str], kind: TextKind = "document") -> list[list[float]]:
+        answer = self._client.post("/embed", {"texts": texts, "kind": kind}, _Embeddings)
         # Vectors of two models look alike but cannot be compared. Saving them under the wrong
         # name would silently ruin every search.
         _check_model(self._model, answer.model)

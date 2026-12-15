@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_args
 from uuid import uuid4
 
 import pytest
@@ -10,8 +10,10 @@ from sqlalchemy.orm import Session
 from app.api.v1.search import get_embedder, get_reranker
 from app.db.models import Document, User, Workspace
 from app.db.repositories.indexes import IndexRepository
+from app.db.repositories.search import SparseRanking
 from app.modules.documents.config import config_hash
 from app.modules.providers.inference import DIMENSIONS, InferenceUnavailableError
+from app.modules.retrieval.service import RetrievalService
 from tests.integration.conftest import auth_header, build_document
 
 pytestmark = pytest.mark.integration
@@ -25,7 +27,11 @@ class QuestionEmbedder:
     vector = direction(1)
     error: Exception | None = None
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def __init__(self) -> None:
+        self.kinds: list[str] = []
+
+    def embed(self, texts: list[str], kind: str = "document") -> list[list[float]]:
+        self.kinds.append(kind)
         if self.error:
             raise self.error
         return [self.vector for _ in texts]
@@ -125,6 +131,15 @@ def test_hybrid_search_explains_where_each_hit_comes_from(setup: Setup) -> None:
     assert second["dense"] == {"rank": 1, "score": pytest.approx(0.8)}
     assert (second["sparse"], third["sparse"]) == (None, None)
     assert body["documents_not_searched"] == 0
+
+
+def test_the_question_is_embedded_as_a_query(setup: Setup, embedder: QuestionEmbedder) -> None:
+    setup.add(("Garanti iki yıldır.", direction(1)))
+
+    setup.search("garanti")
+
+    # Models such as Qwen3-Embedding put an instruction before queries only.
+    assert embedder.kinds == ["query"]
 
 
 def test_modes_and_limit(setup: Setup, embedder: QuestionEmbedder) -> None:
@@ -312,3 +327,36 @@ def test_reranking_problems_are_reported(setup: Setup, app: FastAPI) -> None:
     broken.error = InferenceUnavailableError()
     app.dependency_overrides[get_reranker] = lambda: broken
     assert ask() == (503, "search_unavailable")
+
+
+def sparse_texts(setup: Setup, query: str, ranking: SparseRanking) -> list[str]:
+    service = RetrievalService(
+        session=setup.db, embedder=QuestionEmbedder(), config_hash=config_hash()
+    )
+    result = service.search(
+        workspace_id=setup.workspace.id, query=query, mode="sparse", sparse_ranking=ranking
+    )
+    return [hit.chunk.content for hit in result.hits]
+
+
+def test_bm25_values_rare_words_more(
+    setup: Setup, make_user: Callable[[], User], make_workspace: Callable[[User], Workspace]
+) -> None:
+    common = [(f"Rapor {n}: rapor rapor rapor.", direction(1)) for n in range(5)]
+    setup.add(*common, ("Fesih bildirimi yazılı yapılır.", direction(1)))
+    # Another workspace: neither found nor counted for the rarity of words.
+    setup.add(("Fesih fesih fesih.", direction(1)), workspace=make_workspace(make_user()))
+
+    found = sparse_texts(setup, "rapor fesih", "bm25")
+
+    assert found[0] == "Fesih bildirimi yazılı yapılır."
+    assert len(found) == 6
+    for ranking in get_args(SparseRanking):
+        assert sorted(sparse_texts(setup, "rapor fesih", ranking)) == sorted(found)
+
+
+def test_bm25_finds_nothing_for_unknown_words(setup: Setup) -> None:
+    setup.add(("Garanti iki yıldır.", direction(1)))
+
+    assert sparse_texts(setup, "kuantum", "bm25") == []
+    assert sparse_texts(setup, "ve ile", "bm25") == []  # stop words only

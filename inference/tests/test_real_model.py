@@ -15,8 +15,8 @@ PASSAGES = [
 ]
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    response = httpx2.post(f"{URL}/embed", json={"texts": texts}, timeout=120)
+def embed(texts: list[str], kind: str = "document") -> list[list[float]]:
+    response = httpx2.post(f"{URL}/embed", json={"texts": texts, "kind": kind}, timeout=120)
     assert response.status_code == 200, response.text
     embeddings: list[list[float]] = response.json()["embeddings"]
     return embeddings
@@ -39,7 +39,8 @@ QUESTIONS = pytest.mark.parametrize(
 
 @QUESTIONS
 def test_finds_the_answer_by_meaning(question: str, expected: int) -> None:
-    query, *passages = embed([question, *PASSAGES])
+    (query,) = embed([question], "query")
+    passages = embed(PASSAGES)
 
     found = scores(query, passages)
 

@@ -5,9 +5,9 @@ Evidence-grounded document question answering and systematic AI model evaluation
 Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
-> **Status:** v0.1, working on v0.2. Documents can be uploaded, processed, read and searched in
-> the browser. Question answering and evaluation are planned; see the
-> [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
+> **Status:** v0.2, working on v0.3. Documents can be uploaded, processed, read and searched in
+> the browser, and the search is measured on a first evaluation set. Question answering is next;
+> see the [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
 
 ![A scanned Turkish page next to the text that OCR found](docs/images/document.png)
 
@@ -22,12 +22,27 @@ an answer comes from and to *measure* how good it is, for different models and r
 - Web app: upload by drag and drop, follow the progress page by page, compare each page with
   its text. Tables are shown as tables.
 - Hybrid search: by meaning with [bge-m3](https://huggingface.co/BAAI/bge-m3) embeddings, also
-  across Turkish and English, and by words with PostgreSQL full-text search. Every hit links to its page
-  and shows where each of the two searches ranked it. With an NVIDIA card, a
-  [reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) can read the best 30 hits again.
+  across Turkish and English, and by words with PostgreSQL full-text search. Every hit links to
+  its page and shows where each of the two searches ranked it. With an NVIDIA card, a
+  [reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) reads the best 30 hits again.
 - An evaluation set of 40 Turkish and English questions on 5 public documents, each with the
   page of its answer ([datasets](datasets/README.md)). A command checks every quote against the
   extracted text, OCR included.
+- One command measures every search setting on that set and writes a report with the commit,
+  models and dataset checksum ([results](experiments/results/)).
+
+## Measured
+
+How often a page with the answer is among the first results, on the 32 questions that have one
+([ADR 11](docs/adr/0011-retrieval-settings.md)). All questions were used to choose the settings,
+so these numbers are not a final result.
+
+| Search | Recall@1 | Recall@5 | MRR@10 | Median ms (GPU) |
+|---|---:|---:|---:|---:|
+| by meaning (bge-m3) | 65.6 | 92.2 | 0.771 | 35 |
+| by words (Postgres FTS, `ts_rank`) | 57.8 | 85.9 | 0.728 | 8 |
+| hybrid | 68.8 | 96.9 | 0.806 | 40 |
+| hybrid, reranked | 87.5 | 100.0 | 0.943 | 428 |
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
@@ -66,6 +81,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 8: Hybrid search inside PostgreSQL](docs/adr/0008-hybrid-search.md)
 - [ADR 9: The reranker is optional and runs on a GPU](docs/adr/0009-optional-reranker.md)
 - [ADR 10: Datasets point to public PDFs and keep evidence as page and quote](docs/adr/0010-evaluation-datasets.md)
+- [ADR 11: Retrieval settings chosen on the evaluation set](docs/adr/0011-retrieval-settings.md)
 
 ## Run it
 

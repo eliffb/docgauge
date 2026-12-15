@@ -1,11 +1,17 @@
 import math
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import MAX_TEXT_CHARS, MAX_TEXTS, create_app
-from app.models import FAKE_DIMENSIONS, load_embedding_model, load_reranker
+from app.models import (
+    FAKE_DIMENSIONS,
+    SentenceTransformerModel,
+    load_embedding_model,
+    load_reranker,
+)
 
 
 @pytest.fixture
@@ -59,3 +65,48 @@ def test_a_model_without_a_fixed_revision_is_refused(model_id: str) -> None:
         load_embedding_model(model_id)
     with pytest.raises(ValueError, match="name@revision"):
         load_reranker(model_id)
+
+
+def test_questions_and_texts_are_told_apart(client: TestClient) -> None:
+    for kind in ["query", "document"]:
+        assert client.post("/embed", json={"texts": ["x"], "kind": kind}).status_code == 200
+    assert client.post("/embed", json={"texts": ["x"], "kind": "question"}).status_code == 422
+
+
+class Vectors(list[list[float]]):
+    """What encode returns: an array with tolist()."""
+
+    def tolist(self) -> list[list[float]]:
+        return list(self)
+
+
+class RecordingModel:
+    """Stands in for a SentenceTransformer, which would need a download."""
+
+    def __init__(self, prompts: dict[str, str]) -> None:
+        self.prompts = prompts
+        self.prompt_names: list[str | None] = []
+
+    def encode(self, texts: list[str], *, prompt_name: str | None, **_: object) -> Any:
+        self.prompt_names.append(prompt_name)
+        return Vectors([[0.0, 1.0] for _ in texts])
+
+
+@pytest.mark.parametrize(
+    ("prompts", "expected"),
+    [
+        ({"query": "Instruct: ...\nQuery:", "document": ""}, ["query", None]),  # Qwen3-Embedding
+        ({}, [None, None]),  # bge-m3 has no prompts
+    ],
+)
+def test_a_question_gets_the_prompt_of_its_model(
+    prompts: dict[str, str], expected: list[str | None]
+) -> None:
+    model = SentenceTransformerModel.__new__(SentenceTransformerModel)
+    model._model = RecordingModel(prompts)
+    model._batch_size = 1
+
+    model.embed(["Kaç gün?"], "query")
+    model.embed(["Metin"], "document")
+
+    assert model._model.prompt_names == expected

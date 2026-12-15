@@ -368,13 +368,13 @@ pypdfium2 ile Docling arasındaki kalite farkı bir varsayım değil, M4'te öl�
 |---|---|
 | Chunking | Başlıkta ve cümle sonunda bölünür. En fazla 1.300 karakter, 200 karakter örtüşme (`bge-m3` ile ölçüldü: yaklaşık 400 ve 60 token). Sığan tablo bölünmez, sığmayan tablo satır aralarından bölünür ve başlık satırı her parçada tekrarlanır |
 | Dense | `BAAI/bge-m3` (1024 boyut, Türkçe + İngilizce), cosine, ilk 30 |
-| Sparse | PostgreSQL full-text search, ilk 30 |
+| Sparse | PostgreSQL full-text search, `ts_rank` ile sıralı, ilk 30 |
 | Birleştirme | Reciprocal Rank Fusion, `k = 60` |
-| Rerank | `BAAI/bge-reranker-v2-m3`, ilk 30 aday. Yalnızca GPU'da ve istenince (30 aday: GPU 0,56 sn, CPU 21,6 sn) |
+| Rerank | `BAAI/bge-reranker-v2-m3`, ilk 30 aday. Yalnızca GPU'da; kuruluysa arama ekranında varsayılan açık (30 aday: GPU 0,56 sn, CPU 21,6 sn) |
 
-- PostgreSQL `ts_rank_cd` **BM25 değildir**. README ve raporlarda "Postgres FTS" yazılır.
+- PostgreSQL `ts_rank` ve `ts_rank_cd` **BM25 değildir**. README ve raporlarda "Postgres FTS" yazılır. BM25 yalnızca ölçüm seçeneği.
 - Full-text dili belgeye göre `turkish`, `english` veya `simple` seçilir. Türkçe `I/ı` dönüşümü ayrıca yapılır, soru ile belge aynı adımlardan geçer.
-- 14 soruluk ilk denemede dense (MRR 0,95) hibritin (0,86) önündeydi. Sorular az ve tek belgeden; varsayılan mod Gün 21'deki ölçümle seçilecek.
+- Gün 21'de `mini` setinde (32 soru) ölçüldü: hibrit Recall@5 96,9, dense 92,2; rerank ile 100. `Qwen3-Embedding-0.6B` `bge-m3`'ten iyi değildi. Kararlar [ADR 11](adr/0011-retrieval-settings.md)'de.
 - Yetki filtresi (`workspace_id`) retrieval SQL'inin içindedir, sonradan uygulanmaz.
 - `inference` varsayılan olarak CPU'da, `docker-compose.gpu.yml` ile GPU'da çalışır (embedding saniyede 1,5 yerine 50 parça). Embedding ve reranker birlikte 2,4 GB VRAM kullanıyor; 6 GB'lık kartta yerel LLM'e yaklaşık 3,5 GB kalıyor. M3'te model buna göre seçilir.
 
@@ -516,7 +516,7 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 - [x] **Gün 18, Rerank:** `/rerank`, `bge-reranker-v2-m3`, gecikme ölçümü
 - [x] **Gün 19, Arama ekranı:** her sonuçta hangi adımdan hangi skorla geldiği
 - [x] **Gün 20, İlk küçük veri seti:** 5 belge, 40 soru, sayfa bazlı kanıt. Retrieval ayarları tahminle değil bununla seçilir.
-- [ ] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), sparse sıralama karşılaştırması (`ts_rank_cd`, `ts_rank`, BM25), belgeler, `v0.2.0`
+- [x] **Gün 21, Ölçüm:** tek komutla Recall@5 tablosu, embedding modeli karşılaştırması (`bge-m3` ve `Qwen3-Embedding-0.6B`), sparse sıralama karşılaştırması (`ts_rank_cd`, `ts_rank`, BM25), belgeler, `v0.2.0`
 
 **Çıkış:** dense, sparse, hibrit ve hibrit+rerank için Recall@5 tablosu tek komutla üretiliyor.
 

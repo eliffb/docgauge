@@ -1,12 +1,24 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Select, Text, cast, exists, func, literal, select, union_all
+from sqlalchemy import (
+    Float,
+    Select,
+    Text,
+    and_,
+    cast,
+    exists,
+    func,
+    literal,
+    select,
+    true,
+    union_all,
+)
 from sqlalchemy.orm import Session
 
-from app.db.full_text import to_any_word_query
+from app.db.full_text import to_any_word_query, to_search_vector
 from app.db.models import (
     ChunkEmbedding1024,
     Document,
@@ -16,6 +28,15 @@ from app.db.models import (
 )
 
 LANGUAGES = ("turkish", "english", "simple")
+# How chunks that share words with the question are ordered. ts_rank counts how often the words
+# occur; ts_rank_cd also wants them close together, which questions in plain language rarely are.
+# BM25 adds what PostgreSQL lacks: a rare word counts more than a common one.
+# ts_rank won on the evaluation set; see docs/adr/0011-retrieval-settings.md.
+SparseRanking = Literal["ts_rank_cd", "ts_rank", "bm25"]
+DEFAULT_SPARSE_RANKING: SparseRanking = "ts_rank"
+# The usual BM25 constants: how fast repeating a word stops helping, and how much length matters.
+BM25_K1 = 1.2
+BM25_B = 0.75
 # For equal scores. Chunk ids are random and new after every processing, so sorting by them would
 # give other results for the same document.
 READING_ORDER = (Document.id, DocumentChunk.chunk_index)
@@ -58,11 +79,17 @@ class SearchRepository:
         )
         return [(row[0], row[1]) for row in self._session.execute(query)]
 
-    def sparse(self, scope: SearchScope, text: str, *, limit: int) -> list[tuple[UUID, float]]:
-        """(chunk id, ts_rank_cd), best first. Only chunks that share a word with the text.
-
-        This is not BM25: PostgreSQL does not know that a rare word says more than a common one.
-        """
+    def sparse(
+        self,
+        scope: SearchScope,
+        text: str,
+        *,
+        limit: int,
+        ranking: SparseRanking = DEFAULT_SPARSE_RANKING,
+    ) -> list[tuple[UUID, float]]:
+        """(chunk id, score), best first. Only chunks that share a word with the text."""
+        if ranking == "bm25":
+            return self._bm25(scope, text, limit=limit)
         # The question is prepared once per language and not once per chunk.
         questions = union_all(
             *(
@@ -73,12 +100,94 @@ class SearchRepository:
                 for language in LANGUAGES
             )
         ).cte("questions", nesting=True)
-        rank = func.ts_rank_cd(DocumentChunk.search_vector, questions.c.words)
+        rank_function = func.ts_rank if ranking == "ts_rank" else func.ts_rank_cd
+        rank = rank_function(DocumentChunk.search_vector, questions.c.words)
         query = (
             self._in_scope(select(DocumentChunk.id, rank), scope)
             .join(questions, questions.c.language == DocumentIndex.language)
             .where(DocumentChunk.search_vector.op("@@")(questions.c.words))
             .order_by(rank.desc(), *READING_ORDER)
+            .limit(limit)
+        )
+        return [(row[0], row[1]) for row in self._session.execute(query)]
+
+    def _bm25(self, scope: SearchScope, text: str, *, limit: int) -> list[tuple[UUID, float]]:
+        """Okapi BM25 over the chunks in scope. The length of a chunk is its number of distinct
+        stems, which a tsvector knows without counting.
+
+        It reads every stem of every chunk in scope, so it suits an evaluation set, not a large
+        workspace. Turning it on for everyone would need a precomputed table of word counts.
+        """
+        terms = union_all(
+            *(
+                select(
+                    cast(literal(language), Text).label("language"),
+                    func.unnest(
+                        func.tsvector_to_array(to_search_vector(language, literal(text)))
+                    ).label("term"),
+                )
+                for language in LANGUAGES
+            )
+        ).cte("terms")
+        scoped = self._in_scope(
+            select(
+                DocumentChunk.id.label("id"),
+                DocumentChunk.search_vector.label("vector"),
+                DocumentIndex.language.label("language"),
+                func.length(DocumentChunk.search_vector).label("length"),
+                Document.id.label("document_id"),
+                DocumentChunk.chunk_index.label("chunk_index"),
+            ),
+            scope,
+        ).cte("scoped")
+        stats = (
+            select(func.count().label("n"), func.avg(scoped.c.length).label("average_length"))
+            .select_from(scoped)
+            .cte("stats")
+        )
+        stems = func.unnest(scoped.c.vector).table_valued("lexeme", "positions").lateral("stems")
+        matches = (
+            select(
+                scoped.c.id,
+                scoped.c.language,
+                scoped.c.length,
+                scoped.c.document_id,
+                scoped.c.chunk_index,
+                stems.c.lexeme.label("term"),
+                # How often the word occurs. PostgreSQL keeps at most 256 positions per word.
+                func.coalesce(func.array_length(stems.c.positions, 1), 1).label("count"),
+            )
+            .select_from(scoped)
+            .join(stems, true())
+            .join(
+                terms, and_(terms.c.language == scoped.c.language, terms.c.term == stems.c.lexeme)
+            )
+            .cte("matches")
+        )
+        frequency = (
+            select(matches.c.language, matches.c.term, func.count().label("chunks"))
+            .group_by(matches.c.language, matches.c.term)
+            .cte("frequency")
+        )
+        rarity = func.ln(1 + (stats.c.n - frequency.c.chunks + 0.5) / (frequency.c.chunks + 0.5))
+        saturation = (matches.c.count * (BM25_K1 + 1)) / (
+            matches.c.count
+            + BM25_K1 * (1 - BM25_B + BM25_B * matches.c.length / stats.c.average_length)
+        )
+        score = cast(func.sum(rarity * saturation), Float)
+        query = (
+            select(matches.c.id, score)
+            .select_from(matches)
+            .join(
+                frequency,
+                and_(
+                    frequency.c.language == matches.c.language,
+                    frequency.c.term == matches.c.term,
+                ),
+            )
+            .join(stats, true())
+            .group_by(matches.c.id, matches.c.document_id, matches.c.chunk_index)
+            .order_by(score.desc(), matches.c.document_id, matches.c.chunk_index)
             .limit(limit)
         )
         return [(row[0], row[1]) for row in self._session.execute(query)]
