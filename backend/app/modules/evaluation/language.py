@@ -9,6 +9,10 @@ such as "Kişisel Verileri Koruma Kurulu" appear in English answers too.
 What is not the answer's own text is removed first: source markers ([S1], [Source]) and
 quotations from the documents. An answer of fewer than three words left (a number, a name,
 an identifier such as GV.SC) has no language.
+
+documents/language.py decides how a whole document is stemmed and counts function words
+alone. A short answer often has none ("Kurul, dokuz üyeden oluşur."), so this one also counts
+Turkish letters, removes quotations and refuses to guess from fewer than three words.
 """
 
 import re
