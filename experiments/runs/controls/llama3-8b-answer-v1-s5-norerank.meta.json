@@ -1,0 +1,27 @@
+{
+  "dataset": {
+    "name": "mini",
+    "version": 2,
+    "questions_sha256": "734cfe76c03bf2421e4a045f9544eb225cacbe4c9e90f823d84eaccc289199d6"
+  },
+  "settings": {
+    "model": "llama3-8b",
+    "prompt": "answer-v1",
+    "sources": 5,
+    "rerank": false,
+    "repair": false,
+    "pages": false
+  },
+  "model": {
+    "model": "llama3:8b",
+    "digest": "365c0bd3c000a25d28ddbf732fe1c6add414de7275464c4e4d1c3b5fcb5d8ad1",
+    "context_tokens": 4096
+  },
+  "prompt_sha256": "9bc7882447ca9c51295d8b6716bcbc7c192b5f9f887f439543532d31dfc8031b",
+  "config_hash": "78721d98f669a6d20f7a6f658f5be5a4b4eb9aa9f4c07f6986b474c7afb85ff5",
+  "embedding_model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+  "reranker_model": null,
+  "git_shas": [
+    "4fbd59353966c3fb6476d7e706ec632c743f7126"
+  ]
+}
