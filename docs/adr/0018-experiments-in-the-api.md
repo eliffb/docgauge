@@ -36,6 +36,25 @@ per token, so an experiment must not be able to spend more than its owner allowe
   a time run an experiment; a sweep every five minutes queues again experiments that were not
   dispatched or whose worker stopped.
 
+## Results (mini v2, 40 questions, Llama 3 8B, through the API and the worker)
+
+The prompt experiment of Day 30 again, started with `POST /experiments` and run by the worker:
+80 answers in 6 minutes 47 seconds, no errors, $0 (a local model; `dry_run` said the same).
+Percentages with their 95% bootstrap interval, on the 32 answerable questions.
+
+| Setting | Correct | Supported | Grounded | Abstained (8) |
+|---|---:|---:|---:|---:|
+| answer-v1, command line (ADR 17) | 78 (62-91) | 34 (19-50) | 47 (31-62) | |
+| answer-v1, API | 78 (62-91) | 31 (16-47) | 44 (28-62) | 100 |
+| answer-v2, command line (ADR 17) | 66 (50-81) | 38 (22-53) | 59 (41-75) | |
+| answer-v2, API | 66 (50-81) | 34 (19-50) | 56 (38-72) | 100 |
+
+- Correct is the same; Supported and Grounded are one question lower in both runs. With
+  temperature 0, the same model digest and the same prompt, the answers are almost, not exactly,
+  the same: this is why the configuration is what is reproduced, not the answers.
+- The finding of ADR 17 stands: answer-v1 is more often correct, answer-v2 more often grounded.
+- The runs had no commit in their meta: the worker did not get `GIT_SHA`. Compose now passes it.
+
 ## Alternatives
 
 - **An average instead of a ceiling:** closer to the real cost, but an average can be exceeded,

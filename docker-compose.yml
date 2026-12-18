@@ -68,7 +68,10 @@ services:
   worker:
     image: docgauge-backend
     build: ./backend
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Stored with each experiment run. Set it before starting: $env:GIT_SHA = git rev-parse HEAD
+      GIT_SHA: ${GIT_SHA:-}
     volumes: *storage
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "documents,experiments", "--concurrency", "2"]
     # Experiments ask the models, and Ollama runs on the host.
