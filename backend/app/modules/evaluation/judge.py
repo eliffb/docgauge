@@ -10,8 +10,8 @@ two texts instead of answering the question itself. A judge of another model fam
 graded model is better: a model tends to like its own way of writing.
 
 judge-v2 adds the reader's rule that a question is answered in its own language: an answer in
-another language is at most partial. judge-v1 grades the content alone and stays the default:
-with Qwen 2.5 7B it agreed better with a person (ADR 20), and v2 did not apply the rule.
+another language is at most partial. A 7B judge did not apply it (ADR 20), so the default is
+judge-v1 for the content and `language_rule` in code for the language.
 """
 
 import json
@@ -22,6 +22,7 @@ from typing import Any, Literal, get_args
 
 from app.modules.answering.prompts import Prompt
 from app.modules.evaluation.dataset import Question
+from app.modules.evaluation.language import answer_language
 from app.modules.providers.llm.base import LLMProvider, Message
 from app.modules.providers.llm.config import ModelConfig
 
@@ -47,6 +48,7 @@ class Judgement:
     verdict: Verdict
     reason: str
     asked: bool  # False: decided without the judge (no answer at all)
+    capped: bool = False  # True: right in content, but in another language than the question
 
     @property
     def correct(self) -> bool:
@@ -104,6 +106,18 @@ async def judge(
     return Judgement(verdict, reason, asked=True)
 
 
+def language_rule(judgement: Judgement, question: Question, text: str) -> Judgement:
+    """A question is answered in its own language: an answer that is right but written in
+    another language is partial. Partial and incorrect stay; an answer without a language of its
+    own (a number, a name) passes."""
+    language = answer_language(text)
+    if judgement.verdict != "correct" or language is None or language == question.language:
+        return judgement
+    reason = f"answer in {LANGUAGE_NAMES[language]}, question in "
+    reason += f"{LANGUAGE_NAMES[question.language]}; {judgement.reason}"
+    return Judgement("partial", reason, judgement.asked, capped=True)
+
+
 def judged_record(
     record: Mapping[str, Any], judgement: Judgement | None, *, seconds: float, error: str | None
 ) -> dict[str, Any]:
@@ -114,6 +128,7 @@ def judged_record(
         "verdict": judgement.verdict if judgement else None,
         "reason": judgement.reason if judgement else None,
         "asked": judgement.asked if judgement else True,
+        "capped": judgement.capped if judgement else False,
         "seconds": round(seconds, 2),
         "error": error,
     }

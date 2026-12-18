@@ -676,13 +676,16 @@ def dataset_judge(
     ],
     model: Annotated[str, typer.Option(help="Id from DOCGAUGE_LLM_MODELS; best another family.")],
     prompt: Annotated[str, typer.Option(help="Prompt version of the judge.")] = "judge-v1",
+    language: Annotated[
+        bool, typer.Option(help="A right answer in another language than the question is partial.")
+    ] = True,
 ) -> None:
     """Let a model grade each answer against the reference answer. Continues where it stopped."""
     import asyncio
 
     from app.modules.evaluation.answers import check_answer
     from app.modules.evaluation.experiment import ExperimentError, RunStore, model_digest
-    from app.modules.evaluation.judge import judge, judged_record
+    from app.modules.evaluation.judge import judge, judged_record, language_rule
     from app.modules.evaluation.stats import agreement
 
     dataset, _ = _open_dataset(directory)
@@ -694,12 +697,18 @@ def dataset_judge(
     if config.model in served:
         typer.echo(f"Warning: {config.model} grades its own answers; it may favour them.")
     # One file per prompt and judge: judge-v1 and judge-v2 verdicts are compared, not mixed.
-    store = RunStore(answers_file.parent, f"{answers_file.stem}.{prompt}-{config.id}")
+    rule = "-lang" if language else ""
+    store = RunStore(answers_file.parent, f"{answers_file.stem}.{prompt}{rule}-{config.id}")
     try:
         store.start(
             {
                 "dataset": {"name": dataset.name, "version": dataset.version},
-                "settings": {"judge": config.id, "prompt": prompt, "answers": answers_file.name},
+                "settings": {
+                    "judge": config.id,
+                    "prompt": prompt,
+                    "language_rule": language,
+                    "answers": answers_file.name,
+                },
                 "model": {"model": config.model, "digest": model_digest(config)},
                 "prompt_sha256": chosen.sha256,
             },
@@ -725,6 +734,8 @@ def dataset_judge(
                     text=record.get("text") or "",
                 )
             )
+            if language:
+                judgement = language_rule(judgement, question, record.get("text") or "")
             line = judged_record(
                 record, judgement, seconds=time.perf_counter() - started, error=None
             )

@@ -162,7 +162,8 @@ def test_judge_labels_and_calibrate_commands(
     write_jsonl(sheet, lines)
     judged_sheet = invoke(cli, ["dataset", "judge", str(directory), str(sheet), "--model", "judge"])
     calibrated = invoke(
-        cli, ["dataset", "calibrate", str(sheet), str(tmp_path / "labels.judge-v1-judge.jsonl")]
+        cli,
+        ["dataset", "calibrate", str(sheet), str(tmp_path / "labels.judge-v1-lang-judge.jsonl")],
     )
 
     assert unlabelled.exit_code == 1

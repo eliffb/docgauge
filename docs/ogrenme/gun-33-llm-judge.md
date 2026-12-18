@@ -138,6 +138,30 @@ güvenilir. Modelin işi yalnızca içeriği karşılaştırmak olmalı. Bu yüz
 yeniden kalibre ediliyor: sonuç tahmin edilemiyor, ancak ölçülebiliyor. Varsayılan judge,
 daha iyi ölçülen `judge-v1` olarak kaldı.
 
+### 8. Dil kontrolü kodda
+
+[language.py](../../backend/app/modules/evaluation/language.py) cevabın dilini model kullanmadan
+buluyor:
+
+1. Kaynak işaretleri (`[S1]`, `[Source]`) ve tırnak içindeki alıntılar çıkarılıyor. Bunlar
+   cevabın kendi cümleleri değil.
+2. Üçten az kelime kalırsa ("Six", "GV.SC", "8 40") cevabın bir dili yok sayılıyor.
+3. Görev kelimeleri sayılıyor: İngilizce için "the, is, of", Türkçe için "ve, bir, için".
+   Türkçe harfler (ı, ğ, ş) daha az ağırlık alıyor, çünkü İngilizce bir cümlede "Kişisel
+   Verileri Koruma Kurulu" gibi Türkçe bir isim geçebilir.
+
+Model içeriği puanlıyor; içerik doğru ama dil yanlışsa kod kararı `partial`'a indiriyor.
+Bunun sonucunda kappa 0,43'ten 0,70'e çıktı. Yine de aralığın alt ucu (0,48) 0,6'nın altında,
+yani judge hâlâ ana metrik değil.
+
+İki dürüstlük notu:
+
+- **Geliştirme verisi:** Kural bu 50 cevaba bakarak yazıldı. Aynı veriyle ölçülen sonuç
+  iyimserdir. Gerçek test, yeni cevaplardan oluşan bir etiket dosyası.
+- **Tekrarlanabilirlik:** Sıcaklık 0 olmasına rağmen aynı judge iki çalıştırmada 50 karardan
+  2'sini değiştirdi. GPU üzerinde hesaplar her seferinde bit bit aynı olmayabiliyor. Bu yüzden
+  judge'ın kararları dosyada saklanıyor ve yeniden üretmek yerine o dosya kullanılıyor.
+
 ## Kendin dene
 
 ```powershell
@@ -161,3 +185,5 @@ satırda `question`, `reference` ve `text` (modelin cevabı) var. `human` alanı
 7. Judge'ın prompt'u değişirse kalibrasyon neden yeniden yapılmalı?
 8. Etiketler dil kuralını içerip judge içermezse kappa'ya ne olur? Bu judge'ın hatası mı?
 9. Sorunun dili neden judge'a tahmin ettirilmiyor da açıkça veriliyor?
+10. Kural aynı veriye bakarak yazıldıysa ölçülen kappa neden iyimserdir?
+11. Sıcaklık 0 iken kararlar neden yine de değişebilir?

@@ -57,6 +57,7 @@ Judge: Qwen 2.5 7B through Ollama, temperature 0, another family than the graded
 |---|---:|---:|---:|---:|
 | judge-v1 | 76% | 0.43 (0.15 to 0.68) | 68% | 0.31 (0.08 to 0.54) |
 | judge-v2 | 68% | 0.31 (0.05 to 0.56) | 64% | 0.31 (0.06 to 0.55) |
+| judge-v1 + language rule in code | 86% | 0.70 (0.48 to 0.88) | 80% | 0.63 (0.43 to 0.81) |
 
 **Neither judge is a main metric.** Answer keys stay the main metric.
 
@@ -69,10 +70,19 @@ Judge: Qwen 2.5 7B through Ollama, temperature 0, another family than the graded
   It also marked down more right Turkish answers (24 of 34 instead of 29), for "a different
   word order", "omits the currency" or "more information than asked". A longer rule made a 7B
   judge less exact, not more.
-- **Next:** the language check can be done in code, without a model. If the six English
-  answers are capped at `partial`, judge-v1's agreement on right or not becomes 90%, kappa
-  about 0.78. That figure is worked out after seeing the data and is not a measurement. It is
-  a reason to build the check and calibrate it on a new sheet.
+- **The language rule in code (`language.py`, the default since then).** The model grades the
+  content with judge-v1; code finds the language of the answer's own words (function words
+  such as "the, is" against "ve, için", without source markers and quotations) and caps a
+  right answer in another language at `partial`. On the sheet it found the nine answers in
+  English to Turkish questions and no other. Kappa on right or not rose to 0.70, but the lower
+  end of the interval, 0.48, is still below 0.6: **the judge stays a second metric next to the
+  answer keys.** The rule was written while looking at this sheet, so 0.70 is a development
+  figure; the next sheet, of new answers, is the test.
+- **The judge is not repeatable to the last verdict.** At temperature 0 two of 50 verdicts
+  changed between two runs of the same judge-v1 (belediye-04 and tuketici-07, both to
+  `incorrect` for "adds information"). Ollama on a GPU is not bit-for-bit deterministic. Two
+  in 50 is small next to the interval of kappa, but it is why a judged file is kept and
+  compared, not run again.
 
 ## Consequences
 
