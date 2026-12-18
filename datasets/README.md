@@ -35,6 +35,39 @@ that DocGauge extracts, then checked by `dataset check` (every quote is on its p
 is `draft` until a person has compared them with the documents; such a review changes it to
 `verified`.
 
+## `bench`
+
+The benchmark: 15 documents (571 pages), 160 questions. Results are reported on its `test`
+split only; settings and prompts are chosen on `dev`.
+
+- **dev, 50 questions:** the 40 questions of `mini`, on which the settings were already chosen,
+  and one new question for each new document.
+- **test, 110 questions:** eleven new questions for each of the ten new documents, two of them
+  unanswerable. No setting has seen them.
+- The 5 documents of `mini` and 10 new ones: five Turkish laws (e-commerce, internet
+  publications, occupational health and safety, misdemeanours, stamp tax with its rate tables)
+  and five NIST publications (zero trust, Privacy Framework, SSDF, the Generative AI Profile,
+  incident response). Eight documents are Turkish, seven English.
+
+| | dev | test |
+|---|---:|---:|
+| `fact` | 20 | 45 |
+| `numeric` | 6 | 15 |
+| `table` | 9 | 16 |
+| `multi_page` | 7 | 14 |
+| `unanswerable` | 8 | 20 |
+
+One question per new document is asked in the other language than the document.
+
+**How the questions were made:** drafted by a language model (Claude) from the page texts that
+`dataset pages` writes. A script found the page of every quote, refused quotes found on more than
+one page, and `dataset check` confirmed each quote on its page as the worker reads it. That checks
+that the evidence exists; it does not check that the expected answer is the best reading of the
+law. All 160 questions are `draft` until a person has read them against the documents.
+
+Many Turkish documents are consolidated texts from mevzuat.gov.tr: when a law is amended the
+file changes, its checksum fails on purpose, and the questions must be checked again.
+
 ### Licences
 
 - Turkish legislation published officially may be reproduced freely (article 31 of Law No. 5846

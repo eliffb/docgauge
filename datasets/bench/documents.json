@@ -1,0 +1,157 @@
+{
+  "name": "bench",
+  "version": 1,
+  "description": "Fifteen Turkish and English documents with 150 questions: 50 dev (the 40 of mini and 10 new) and 100 test. Settings are chosen on dev only; test is for the final experiments.",
+  "documents": [
+    {
+      "id": "tr-kvkk-scan",
+      "title": "6698 sayılı Kişisel Verilerin Korunması Kanunu (Resmî Gazete, 7 Nisan 2016, sayı 29677)",
+      "language": "tr",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2016/04/20160407-8.pdf",
+      "sha256": "8f0b6d87ff395c02e7270ffee451b877008e000f7c1545592186988bdc2dbd15",
+      "pages": 19,
+      "license": "Legislation published in the Official Gazette; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Scanned pages without a text layer: every page goes through OCR. The text as first published, before later amendments."
+    },
+    {
+      "id": "tr-tuketici",
+      "title": "6502 sayılı Tüketicinin Korunması Hakkında Kanun (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6502.pdf",
+      "sha256": "943f70aa212af092d04aa9d1035f756ff513261042adb6932a98fa3a92cd2c46",
+      "pages": 53,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Consolidated text with a text layer. It changes when the law is amended; the checksum then fails on purpose."
+    },
+    {
+      "id": "tr-belediye-gelirleri",
+      "title": "2464 sayılı Belediye Gelirleri Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.2464.pdf",
+      "sha256": "69dfb2d6bd6067863572ee58881f314842b9b557e8b2b1120a541b0fcf9910ed",
+      "pages": 34,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Tariff tables with amounts, and many footnotes about amendments."
+    },
+    {
+      "id": "en-nist-ai-rmf",
+      "title": "NIST AI 100-1: Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
+      "pages": 48,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Two-column layout in parts, tables of categories and subcategories."
+    },
+    {
+      "id": "en-nist-csf",
+      "title": "NIST CSWP 29: The NIST Cybersecurity Framework (CSF) 2.0",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c",
+      "pages": 32,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Tables of functions and categories, figures."
+    },
+    {
+      "id": "tr-eticaret",
+      "title": "6563 sayılı Elektronik Ticaretin Düzenlenmesi Hakkında Kanun (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6563.pdf",
+      "sha256": "1305143fbcd988928ac0cd2b4ad7e15b8501e0105d8729115647b7b51bad224b",
+      "pages": 20,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Short consolidated law with a text layer; amendments in footnotes."
+    },
+    {
+      "id": "tr-internet",
+      "title": "5651 sayılı İnternet Ortamında Yapılan Yayınların Düzenlenmesi Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5651.pdf",
+      "sha256": "cab36d3316832d37e2728c8c4e583c728a0358d78025eff008643cf58fbf3280",
+      "pages": 31,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Many amended articles with deadlines and fines."
+    },
+    {
+      "id": "tr-isg",
+      "title": "6331 sayılı İş Sağlığı ve Güvenliği Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6331.pdf",
+      "sha256": "2c4862501446271079d88776109717df747a9030dc355c941f21cf2afbec0404",
+      "pages": 28,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Definitions, duties, fines by article."
+    },
+    {
+      "id": "tr-kabahatler",
+      "title": "5326 sayılı Kabahatler Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5326.pdf",
+      "sha256": "483f49d8985b85964954a31355a89d39ac229793b6b522fe107b31b78d5e98db",
+      "pages": 18,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "General rules of administrative offences; periods and amounts."
+    },
+    {
+      "id": "tr-damga",
+      "title": "488 sayılı Damga Vergisi Kanunu (mevzuat.gov.tr)",
+      "language": "tr",
+      "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.488.pdf",
+      "sha256": "723c12437086ae2f26c7072a5158d78fa6900a96ec34ce2b569550bff717a986",
+      "pages": 38,
+      "license": "Legislation; free to reproduce under article 31 of Law No. 5846 on Intellectual and Artistic Works.",
+      "notes": "Tariff tables with rates and amounts at the end."
+    },
+    {
+      "id": "en-zero-trust",
+      "title": "NIST SP 800-207: Zero Trust Architecture",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf",
+      "sha256": "0290d6ece24874287316f4bf430fef770aa4ec08a2227c8f2c1e5b2ff975e03d",
+      "pages": 59,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Prose with figures and deployment models."
+    },
+    {
+      "id": "en-privacy",
+      "title": "NIST Privacy Framework 1.0 (CSWP 01162020)",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf",
+      "sha256": "58e1f2373e1c8a5782f7ddfce677fa9fc15e2d920ec0ab97ee754697e91bc2f0",
+      "pages": 43,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Core tables of functions, categories and subcategories."
+    },
+    {
+      "id": "en-ssdf",
+      "title": "NIST SP 800-218: Secure Software Development Framework (SSDF) 1.1",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf",
+      "sha256": "617746e553a9e2da49bfbd4eef0dfc3094758a39b869314e4173ac36605cde22",
+      "pages": 36,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "One long table of practices and tasks over many pages."
+    },
+    {
+      "id": "en-genai",
+      "title": "NIST AI 600-1: AI RMF Generative AI Profile",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "sha256": "6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a",
+      "pages": 64,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Lists of risks and tables of suggested actions."
+    },
+    {
+      "id": "en-incident",
+      "title": "NIST SP 800-61r3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management",
+      "language": "en",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf",
+      "sha256": "e5593d6bb85daecec7e8d9549400c7b3473bcc3f06e469c82218073afa7fba2d",
+      "pages": 48,
+      "license": "Work of the U.S. federal government; not subject to copyright in the United States (17 U.S.C. 105).",
+      "notes": "Tables mapping CSF 2.0 to incident response."
+    }
+  ]
+}

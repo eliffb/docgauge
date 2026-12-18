@@ -37,5 +37,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 31: Benchmark tabloları ve API](gun-31-benchmark-api.md) | JSONB ve sütun dengesi, CHECK kısıtı, RESTRICT, değişmezlik ve sürüm, kanonik hash, atomik import, tavan maliyet, `Decimal`, `dry_run`, bütçe, fail-safe, time slicing, advisory lock, sweep, koşullu UPDATE |
 | [Gün 32: Kontrol koşulları](gun-32-kontrol-kosullari.md) | Kontrol koşulu, oracle, closed-book, hata atfı ve ablation, üst sınır, benchmark contamination, geriye uyumluluk |
 | [Gün 33: LLM judge ve kalibrasyon](gun-33-llm-judge.md) | LLM-as-a-judge, referans cevap, gerekçe önce, self-preference, ground truth, anchoring, Cohen's kappa, Landis ve Koch, aralığın alt ucu, ölçüm aracını ölçmek |
+| [Gün 34: Benchmark veri seti](gun-34-veri-seti.md) | dev/test ayrımı, benchmark'a aşırı uyum, soru tipleri, doğru çekimserlik, sayfa + alıntı kanıtı, tekil alıntı, otomatik kontrolün sınırı, checksum |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

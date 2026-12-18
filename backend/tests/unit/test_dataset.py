@@ -212,6 +212,24 @@ def test_the_dataset_in_the_repository_is_valid() -> None:
     assert all(q.answer_keys for q in dataset.questions if q.type != "unanswerable")
 
 
+def test_the_benchmark_dataset_keeps_dev_and_test_apart() -> None:
+    """bench: mini's questions, on which the settings were chosen, are all dev; test is new."""
+    mini = load_dataset(REPOSITORY / "datasets" / "mini")
+    bench = load_dataset(REPOSITORY / "datasets" / "bench")
+    splits = Counter(question.split for question in bench.questions)
+
+    assert len(bench.documents) == 15
+    assert splits == {"dev": 50, "test": 110}
+    assert {q.id for q in mini.questions} <= {q.id for q in bench.questions if q.split == "dev"}
+    assert {d.id for d in mini.documents} <= {d.id for d in bench.documents}
+    # About one question in five has no answer, in both splits.
+    for split in ("dev", "test"):
+        part = [q for q in bench.questions if q.split == split]
+        assert 0.15 <= sum(q.type == "unanswerable" for q in part) / len(part) <= 0.25
+    assert {d.language for d in bench.documents} == {"tr", "en"}
+    assert all(q.answer_keys for q in bench.questions if q.type != "unanswerable")
+
+
 def test_the_cli_can_be_imported_without_settings(tmp_path: Path) -> None:
     """The e2e tests import app.cli on the host, where there is no configuration."""
     environment = {key: value for key, value in os.environ.items() if "DOCGAUGE" not in key}
