@@ -543,6 +543,17 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 ### M4: Benchmark (hafta 8-10)
 Ayrıntı Bölüm 10'da.
 
+- [x] **Gün 29, Cevap doğruluğu:** her soruya cevabın olmazsa olmaz parçaları (`answer_keys`), Türkçe ve İngilizce normalizasyon (`I/ı`, `İ/i`, `1.234,56`, "otuz" = 30), deterministik eşleşme, bootstrap güven aralığı ve paired bootstrap, `dataset score` ve `dataset compare`; eski ölçümlerin ham cevaplarından yeniden puanlanması
+  - **Sonuç ([ADR 17](adr/0017-answer-correctness.md)):** answer-v1'den v2'ye Correct %78'den %66'ya düştü ve bu fark kesin (paired bootstrap). Grounded'daki artış ise kesin değil. v2, soruya cevap vermek yerine komşu cümleyi kopyalayabiliyor. Supported (doğru ve kanıtlı) Llama'da %34-41, Qwen2.5 7B'de %44. Sıradaki prompt bu hatayı hedeflemeli.
+- [ ] **Gün 30, Deney runner'ı:** deney YAML'ı, kaldığı yerden devam, ham çıktı + model digest + veri seti hash'i + git SHA, hata oranı ayrı
+- [ ] **Gün 31, Benchmark tabloları ve API:** `datasets`, `evaluation_cases`, `benchmark_experiments`, `benchmark_runs`, `benchmark_results`; JSONL import, publish, `dry_run` maliyet tahmini, `budget_usd`
+- [ ] **Gün 32, Kontrol koşulları:** closed-book ve oracle; hata retrieval'da mı modelde mi
+- [ ] **Gün 33, LLM judge:** açık uçlu cevaplar için judge, 50 elle etiketli cevapla kalibrasyon (Cohen's kappa)
+- [ ] **Gün 34, Veri seti:** 15-20 belge, 150 soru, `dev`/`test` ayrımı, elle doğrulama
+- [ ] **Gün 35, Deneyler ekranı:** koşular, karşılaştırma, soru bazında fark
+- [ ] **Gün 36, Deneyler:** E1-E5 ve sonuç raporu
+- [ ] **Gün 37:** belgeler, `v0.4.0`
+
 ### M5: Yayın (hafta 11)
 - OpenTelemetry: upload, worker, retrieval ve LLM adımlarını kapsayan trace
 - Rate limiting, kullanıcı başına günlük token ve dosya kotası

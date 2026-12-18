@@ -124,6 +124,7 @@ def question(id_: str, page: int | None) -> Question:
         question="Kurul kaç üyeden oluşur?",
         answer="Dokuz.",
         answer_format="number",
+        answer_keys=["9"],
         evidence=[Evidence(document="kvkk", page=page, quote="Kurul, dokuz üyeden oluşur")],
         status="draft",
     )
@@ -150,6 +151,11 @@ async def test_search_and_model_are_scored_apart() -> None:
     assert summary.grounded == pytest.approx(1 / 3)
     assert summary.grounded_if_retrieved == pytest.approx(1 / 2)
     assert summary.abstained == 1.0
+    # Right but from a page without the answer: correct, not supported.
+    assert [r.correct for r in results] == [True, False, True, None]
+    assert summary.checked == 3
+    assert summary.correct == pytest.approx(2 / 3)
+    assert summary.supported == pytest.approx(1 / 3)
     assert summary.median_seconds == 2.5
 
 

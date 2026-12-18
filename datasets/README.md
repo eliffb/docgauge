@@ -123,6 +123,15 @@ type and language, and writes the same as Markdown and every single result as JS
 settings (for example another embedding model) it processes them again first. The documents stay
 in the workspace, so the searches can be repeated in the web app.
 
+### Answer keys
+
+Each answerable question has `answer_keys`: the parts that a right answer cannot leave out, for
+example `["30", "60"]` or `["onar|repair"]`. `|` separates alternatives; a word is a stem
+(`onar` matches `onarılması`), and numbers are compared by value (`otuz` = `30`). A dataset does
+not load if the expected answer lacks one of its own keys. Version 2 of `mini` added the keys;
+its questions and evidence are those of version 1. See
+[ADR 17](../docs/adr/0017-answer-correctness.md).
+
 ### Measuring the answers
 
 `dataset answer` uses the same workspace and asks every question, also the unanswerable ones,
@@ -138,9 +147,17 @@ quote is not found), `--pages` (multimodal, for a model with `"vision": true`) a
 try a setting on the first questions. For each question it records whether a page with the answer
 was among the sources (search) and whether the answer cites such a page with a verified quote
 (model), and whether unanswerable questions were declined. Every answer is in the JSON report.
-A full run adds a line to `experiments/results/answers.md`, so that settings are compared on the
+A full run adds a line to `experiments/results/answers-<dataset>-v<version>.md`, so that settings are compared on the
 same questions; a run with `--limit` does not.
 
 If a source changes its file, `download` stops with "the file at the source has changed". The
 questions were written for the old file; check them against the new one before replacing the
 checksum.
+
+Saved reports keep every answer, so they can be scored again, and two of them compared question
+by question with a 95% paired bootstrap interval:
+
+```bash
+python -m app.cli dataset score ../datasets/mini ../experiments/results/<report>.json
+python -m app.cli dataset compare ../datasets/mini <first>.json <second>.json
+```

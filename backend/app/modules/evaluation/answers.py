@@ -2,10 +2,11 @@
 
 For each question, search and model are measured apart: was a page with the answer among the
 sources (search), and did the answer cite that page with a verified quote (model). Whether the
-answer is also right in substance needs a judge, which comes with the benchmark (M4); until then
-the answers are in the report, to be read.
+answer is right in substance is checked with the key parts of the expected answer (see
+correctness.py); open answers without keys need a judge (M4).
 """
 
+import re
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -16,7 +17,22 @@ from uuid import UUID
 from app.modules.answering.citations import Citation
 from app.modules.answering.context import Source
 from app.modules.answering.service import Answer, AnswerService
+from app.modules.evaluation.correctness import missing_keys
 from app.modules.evaluation.dataset import Dataset, Question
+from app.modules.evaluation.stats import interval
+
+_MARKER = re.compile(r"\[S\d+\]")
+
+
+def check_answer(question: Question, found: bool, text: str) -> tuple[bool | None, list[str]]:
+    """(right, keys that are missing). None: unanswerable, or no keys to check with."""
+    if question.type == "unanswerable" or not question.answer_keys:
+        return None, []
+    if not found:
+        return False, list(question.answer_keys)
+    # "[S1]" would read as the number 1.
+    missing = missing_keys(question.answer_keys, _MARKER.sub(" ", text), question.language)
+    return not missing, missing
 
 
 @dataclass(frozen=True)
@@ -28,6 +44,14 @@ class AnswerResult:
     @property
     def answerable(self) -> bool:
         return self.question.type != "unanswerable"
+
+    @property
+    def correct(self) -> bool | None:
+        return check_answer(self.question, self.answer.found, self.answer.text)[0]
+
+    @property
+    def missing_keys(self) -> list[str]:
+        return check_answer(self.question, self.answer.found, self.answer.text)[1]
 
 
 @dataclass(frozen=True)
@@ -117,6 +141,11 @@ class AnswerSummary:
     answered: float  # share of answerable questions that got an answer, not "not found"
     grounded: float  # share of answerable questions whose answer cites the answer's page
     grounded_if_retrieved: float | None  # the same, only where the search found the page
+    checked: int  # answerable questions with answer keys
+    correct: float | None  # share of those whose answer has every key
+    correct_interval: tuple[float, float] | None  # 95% bootstrap interval
+    supported: float | None  # share of those that are right and grounded: the goal
+    supported_interval: tuple[float, float] | None
     unanswerable: int
     abstained: float | None  # share of unanswerable questions answered with "not found"
     citations: int
@@ -137,6 +166,10 @@ def summarize(results: Sequence[AnswerResult], scorer: Scorer) -> AnswerSummary:
     retrieved = [r for r in answerable if scorer.retrieved(r)]
     citations = [c for r in results for c in r.answer.citations]
     verified = [c for c in citations if c.verified]
+    correct = [r.correct for r in answerable if r.correct is not None]
+    supported = [
+        bool(r.correct) and scorer.grounded(r) for r in answerable if r.correct is not None
+    ]
     tokens = [
         r.answer.generation.output_tokens
         for r in results
@@ -150,6 +183,11 @@ def summarize(results: Sequence[AnswerResult], scorer: Scorer) -> AnswerSummary:
         grounded_if_retrieved=(
             _share([scorer.grounded(r) for r in retrieved]) if retrieved else None
         ),
+        checked=len(correct),
+        correct=_share(correct) if correct else None,
+        correct_interval=interval(correct) if correct else None,
+        supported=_share(supported) if supported else None,
+        supported_interval=interval(supported) if supported else None,
         unanswerable=len(unanswerable),
         abstained=_share([not r.answer.found for r in unanswerable]) if unanswerable else None,
         citations=len(citations),
@@ -165,10 +203,19 @@ def _percent(value: float | None) -> str:
     return "" if value is None else f"{value * 100:.0f}"
 
 
+def with_interval(value: float | None, bounds: tuple[float, float] | None) -> str:
+    """ "59 (44-74)": the share and its 95% interval, in percent."""
+    if value is None:
+        return ""
+    if bounds is None:
+        return _percent(value)
+    return f"{_percent(value)} ({_percent(bounds[0])}-{_percent(bounds[1])})"
+
+
 TABLE_HEADER = (
-    "| Model | Prompt | Sources | Rerank | Repair | Retrieved | Answered | Grounded "
-    "| Grounded if retrieved | Abstained | Verified quotes | Weak quotes | Median s |\n"
-    "|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+    "| Model | Prompt | Sources | Rerank | Repair | Retrieved | Answered | Correct | Supported "
+    "| Grounded | Grounded if retrieved | Abstained | Verified quotes | Weak quotes | Median s |\n"
+    "|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
 )
 
 
@@ -178,6 +225,8 @@ def table_row(settings: Settings, summary: AnswerSummary) -> str:
         f"| {settings.model_label} | {settings.prompt} | {settings.sources} | "
         f"{'yes' if settings.rerank else 'no'} | {'yes' if settings.repair else 'no'} | "
         f"{_percent(summary.retrieved)} | {_percent(summary.answered)} | "
+        f"{with_interval(summary.correct, summary.correct_interval)} | "
+        f"{with_interval(summary.supported, summary.supported_interval)} | "
         f"{_percent(summary.grounded)} | {_percent(summary.grounded_if_retrieved)} | "
         f"{_percent(summary.abstained)} | {_percent(summary.verified)} | "
         f"{_percent(summary.weak)} | {summary.median_seconds:.1f} |"
@@ -190,12 +239,17 @@ Abstained is the share of unanswerable questions answered with "not in the docum
 
 - Retrieved: a page with the answer was among the sources given to the model (search).
 - Answered: the model gave an answer instead of "not found".
+- Correct: the answer has every key part of the expected answer (numbers, names, terms), with
+  its 95% bootstrap interval in brackets. Only questions with answer keys count.
+- Supported: correct and grounded together, the goal of DocGauge: a right answer with a quote
+  from a page that holds it.
 - Grounded: the answer cites a page with the answer, with a quote that is really there.
 - Grounded if retrieved: the same, only for questions where the search found the page (model).
 - Verified quotes: share of all citations whose quote was found in its source.
 - Weak quotes: share of verified quotes with fewer than five words, often headings.
 
-Grounded does not prove that the answer is right in substance; that needs a judge (M4).
+Grounded does not prove that the answer is right in substance, and Correct does not prove that
+it says nothing wrong besides; reading the answers, or a judge (M4), does.
 """
 
 
@@ -206,8 +260,8 @@ def markdown(settings: Settings, results: Sequence[AnswerResult], scorer: Scorer
         TABLE_HEADER,
         table_row(settings, summary),
         "",
-        "| Question | Type | Retrieved | Answered | Grounded | Citations | Seconds |",
-        "|---|---|---|---|---|---|---:|",
+        "| Question | Type | Retrieved | Answered | Correct | Grounded | Citations | Seconds |",
+        "|---|---|---|---|---|---|---|---:|",
     ]
     for result in results:
         citations = ", ".join(
@@ -218,6 +272,7 @@ def markdown(settings: Settings, results: Sequence[AnswerResult], scorer: Scorer
             f"| {result.question.id} | {result.question.type} | "
             f"{_mark(scorer.retrieved(result)) if result.answerable else ''} | "
             f"{_mark(result.answer.found)} | "
+            f"{_correct_cell(result)} | "
             f"{_mark(scorer.grounded(result)) if result.answerable else ''} | "
             f"{citations} | {result.seconds:.1f} |"
         )
@@ -226,6 +281,14 @@ def markdown(settings: Settings, results: Sequence[AnswerResult], scorer: Scorer
 
 def _mark(value: bool) -> str:
     return "yes" if value else "no"
+
+
+def _correct_cell(result: AnswerResult) -> str:
+    if result.correct is None:
+        return ""
+    if result.correct or not result.answer.found:
+        return _mark(result.correct)
+    return "no, without " + ", ".join(result.missing_keys)
 
 
 def as_json(results: Sequence[AnswerResult], scorer: Scorer) -> dict[str, Any]:
@@ -242,6 +305,8 @@ def as_json(results: Sequence[AnswerResult], scorer: Scorer) -> dict[str, Any]:
                 "output": result.answer.generation.content if result.answer.generation else None,
                 "retrieved": scorer.retrieved(result) if result.answerable else None,
                 "grounded": scorer.grounded(result) if result.answerable else None,
+                "correct": result.correct,
+                "missing_keys": result.missing_keys,
                 "repaired": result.answer.repaired,
                 "sources": [f"{s.filename} p. {s.pages}" for s in result.answer.sources],
                 "citations": [

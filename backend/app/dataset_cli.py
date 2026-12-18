@@ -337,7 +337,9 @@ def dataset_evaluate(
     typer.echo(f"Written to {out / name}.md and .json")
 
 
-ANSWERS_TABLE = "answers.md"
+def _answers_table(dataset: Dataset) -> str:
+    # One table per dataset version: a new version may score differently.
+    return f"answers-{dataset.name}-v{dataset.version}.md"
 
 
 @datasets.command("answer")
@@ -482,7 +484,7 @@ def dataset_answer(
     )
     row = answers.table_row(run_settings, answers.summarize(results, scorer))
     if not limit:  # a partial run is not comparable with full ones
-        _add_row(out / ANSWERS_TABLE, dataset, row, name)
+        _add_row(out / _answers_table(dataset), dataset, row, name)
     typer.echo("")
     typer.echo(answers.TABLE_HEADER)
     typer.echo(row)
@@ -514,3 +516,66 @@ def _header_with_report() -> str:
 
     first, second = TABLE_HEADER.split("\n")
     return f"{first} Report |\n{second}---|"
+
+
+ReportFile = Annotated[
+    Path, typer.Argument(exists=True, dir_okay=False, help="A .json report of dataset answer.")
+]
+
+
+def _scored(path: Path, dataset: Dataset) -> list[Any]:
+    from app.modules.evaluation.reports import ReportError, score_report
+
+    try:
+        return score_report(json.loads(path.read_text(encoding="utf-8")), dataset)
+    except (ValueError, KeyError, ReportError) as exc:
+        _stop(f"{path.name} cannot be scored: {exc}")
+
+
+def _share_text(share: Any) -> str:
+    if share is None:
+        return "-"
+    return (
+        f"{share.value * 100:.0f}% ({share.low * 100:.0f}-{share.high * 100:.0f}), "
+        f"{share.questions} questions"
+    )
+
+
+@datasets.command("score")
+def dataset_score(directory: DatasetDir, report: ReportFile) -> None:
+    """Score a saved report again with the dataset's answer keys, without asking the model."""
+    from app.modules.evaluation.reports import METRICS, share, values
+
+    dataset, _ = _open_dataset(directory)
+    scored = _scored(report, dataset)
+    for item in scored:
+        if item.correct is False:
+            reason = "no answer" if not item.text else "without " + ", ".join(item.missing_keys)
+            typer.echo(f"{item.question_id}: {reason}")
+    for metric in METRICS:
+        typer.echo(f"{metric:<10} {_share_text(share(values(scored, metric)))}")
+
+
+@datasets.command("compare")
+def dataset_compare(directory: DatasetDir, first: ReportFile, second: ReportFile) -> None:
+    """Compare two reports on the same questions: is the difference more than chance?"""
+    from app.modules.evaluation.reports import METRICS, compare
+
+    dataset, _ = _open_dataset(directory)
+    a, b = _scored(first, dataset), _scored(second, dataset)
+    typer.echo(f"first:  {first.name}\nsecond: {second.name}")
+    for metric in METRICS:
+        result = compare(a, b, metric)
+        if result is None:
+            continue
+        d = result.difference
+        verdict = (
+            ("second is better" if d.mean > 0 else "first is better")
+            if d.decided
+            else "not decided: the interval contains zero"
+        )
+        typer.echo(
+            f"{metric:<10} {result.first.value * 100:3.0f}% -> {result.second.value * 100:3.0f}%"
+            f"  difference {d.mean * 100:+.0f} points ({d.low * 100:+.0f} to {d.high * 100:+.0f})"
+            f", better on {d.better}, worse on {d.worse} of {d.questions}: {verdict}"
+        )

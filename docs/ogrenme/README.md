@@ -32,5 +32,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 26: Cevap kalitesi](gun-26-cevap-kalitesi.md) | Arama ve modeli ayrı ölçmek, grounded, çekimserlik, prompt sürümleri, zayıf kanıt, yanlış etiket, düzeltme isteği, context window, gürültü ve küçük örneklem |
 | [Gün 27: Multimodal mod](gun-27-multimodal.md) | Vision model, resim token'ları, rendering, JPEG, context window ve sessiz kesme, Modelfile, resim kanıt değil, yetenek kontrolü sunucuda |
 | [Gün 28: Sahte modelle e2e ve v0.3.0](gun-28-surum-0-3.md) | e2e test, test double, belirlenimcilik, ayarla değişen provider, rol ve erişilebilir isim, test piramidi, SemVer, git tag |
+| [Gün 29: Cevap doğruluğu](gun-29-cevap-dogrulugu.md) | Cevap anahtarı, kök eşleştirme, Türkçe normalizasyon (I/ı, NFKD, sayı biçimi, yazıyla sayı), Correct ve Supported, bootstrap güven aralığı, paired bootstrap, metrik seçimi |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

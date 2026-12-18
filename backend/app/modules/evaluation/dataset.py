@@ -16,6 +16,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.modules.evaluation.correctness import missing_keys
+
 DOCUMENTS_FILE = "documents.json"
 QUESTIONS_FILE = "questions.jsonl"
 
@@ -57,6 +59,9 @@ class Question(_Strict):
     question: Annotated[str, Field(min_length=5, max_length=1000)]
     answer: str | None  # None: the documents do not answer it
     answer_format: Literal["text", "number", "date", "list", "none"]
+    # The parts that a right answer cannot leave out, alternatives separated by "|". See
+    # correctness.py. Empty: the answer can only be judged by reading it.
+    answer_keys: list[Annotated[str, Field(min_length=1, max_length=200)]] = []
     evidence: list[Evidence]
     # "draft": written by a person or a model, not checked yet. "verified": a person compared it
     # with the document.
@@ -70,6 +75,13 @@ class Question(_Strict):
             raise ValueError("exactly the unanswerable questions have no answer")
         if unanswerable != (self.answer_format == "none"):
             raise ValueError('answer_format "none" belongs to unanswerable questions')
+        if unanswerable and self.answer_keys:
+            raise ValueError("unanswerable questions have no answer keys")
+        if self.answer and self.answer_keys:
+            # A key that the expected answer itself does not have is a typo in the key.
+            missing = missing_keys(self.answer_keys, self.answer, self.language)
+            if missing:
+                raise ValueError(f"the expected answer does not have the keys {missing}")
         if unanswerable == bool(self.evidence):
             raise ValueError("answerable questions need evidence, unanswerable ones have none")
         if self.type == "multi_page" and len({(e.document, e.page) for e in self.evidence}) < 2:

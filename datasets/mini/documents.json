@@ -1,6 +1,6 @@
 {
   "name": "mini",
-  "version": 1,
+  "version": 2,
   "description": "Five Turkish and English documents with 40 questions, used to choose the retrieval settings. Every question belongs to the dev split.",
   "documents": [
     {

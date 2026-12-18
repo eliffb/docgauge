@@ -94,6 +94,8 @@ def test_a_valid_dataset_is_loaded(tmp_path: Path) -> None:
         (question(evidence=[{"document": "other", "page": 1, "quote": "dokuz üyeden"}]), "unknown"),
         (question(evidence=[{"document": "law", "page": 1, "quote": "short"}]), "at least 10"),
         (question(answr="typo"), "Extra inputs"),
+        (question(answer_keys=["10"]), "does not have the keys"),
+        (unanswerable(answer_keys=["9"]), "no answer keys"),
     ],
 )
 def test_mistakes_in_questions_are_reported(
@@ -206,6 +208,8 @@ def test_the_dataset_in_the_repository_is_valid() -> None:
     assert len(dataset.documents) == 5
     assert types["unanswerable"] == 8  # about one in five, as in the plan
     assert {question.language for question in dataset.questions} == {"tr", "en"}
+    # Every answerable question can be scored without a judge.
+    assert all(q.answer_keys for q in dataset.questions if q.type != "unanswerable")
 
 
 def test_the_cli_can_be_imported_without_settings(tmp_path: Path) -> None:

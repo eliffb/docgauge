@@ -108,6 +108,7 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 14: Chat answers stream as events, each question on its own](docs/adr/0014-chat-stream.md)
 - [ADR 15: Multimodal mode gives a vision model the found pages as images](docs/adr/0015-pages-as-images.md)
 - [ADR 16: Answer settings are chosen by measurement](docs/adr/0016-answer-settings.md)
+- [ADR 17: Answers are checked with answer keys](docs/adr/0017-answer-correctness.md)
 
 ## Run it
 
