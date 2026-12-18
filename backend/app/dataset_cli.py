@@ -615,19 +615,6 @@ def dataset_compare(directory: DatasetDir, first: ReportFile, second: ReportFile
         )
 
 
-def _model_digest(config: Any) -> str | None:
-    """Ollama's digest of the model files: the same name can point to other weights later."""
-    if config.provider != "openai_compatible" or not config.base_url:
-        return None
-    root = config.base_url.rstrip("/").removesuffix("/v1")
-    try:
-        models = httpx2.get(f"{root}/api/tags", timeout=10).json().get("models", [])
-    except (httpx2.HTTPError, ValueError):
-        return None  # not Ollama
-    names = {config.model, f"{config.model}:latest"}
-    return next((m.get("digest") for m in models if m.get("name") in names), None)
-
-
 STOP_AFTER_ERRORS = 3  # in a row: the model server is down, the rest would fail too
 
 
@@ -661,6 +648,7 @@ def dataset_experiment(
         RunStore,
         error_record,
         load_experiment,
+        model_digest,
         summary,
         summary_row,
     )
@@ -696,7 +684,7 @@ def dataset_experiment(
                 "settings": setting.model_dump(),
                 "model": {
                     "model": config.model,
-                    "digest": _model_digest(config),
+                    "digest": model_digest(config),
                     "context_tokens": config.context_tokens,
                 },
                 "prompt_sha256": prompt.sha256,

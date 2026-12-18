@@ -15,6 +15,7 @@ from pathlib import Path
 from statistics import median
 from typing import Annotated, Any
 
+import httpx2
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -128,6 +129,19 @@ class RunStore:
         with self.answers.open("a", encoding="utf-8", newline="\n") as file:
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
             file.flush()
+
+
+def model_digest(config: Any) -> str | None:
+    """Ollama's digest of the model files: the same name can point to other weights later."""
+    if config.provider != "openai_compatible" or not config.base_url:
+        return None
+    root = config.base_url.rstrip("/").removesuffix("/v1")
+    try:
+        models = httpx2.get(f"{root}/api/tags", timeout=10).json().get("models", [])
+    except (httpx2.HTTPError, ValueError):
+        return None  # not Ollama
+    names = {config.model, f"{config.model}:latest"}
+    return next((m.get("digest") for m in models if m.get("name") in names), None)
 
 
 def error_record(

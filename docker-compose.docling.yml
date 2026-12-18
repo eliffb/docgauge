@@ -13,4 +13,4 @@ services:
     environment:
       DOCGAUGE_PARSER: docling
     # Every process loads its own models, about 2 GB.
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "1"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "documents,experiments", "--concurrency", "1"]

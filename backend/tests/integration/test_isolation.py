@@ -14,15 +14,20 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.api.v1.benchmark import get_experiment_dispatch
 from app.api.v1.chat import get_session_opener
 from app.api.v1.search import get_embedder
 from app.config import get_settings
 from app.db.models import User, Workspace
 from app.db.repositories.chat import ChatRepository
 from app.db.repositories.jobs import JobRepository
+from app.modules.evaluation.benchmark import DatasetService, ExperimentRequest, ExperimentService
+from app.modules.evaluation.dataset import SourceDocument
+from app.modules.evaluation.experiment import RunConfig
 from app.modules.providers.llm.config import ModelConfig
 from app.storage.filesystem import FilesystemStorage
 from tests.integration.conftest import auth_header, build_document
+from tests.integration.test_benchmark import LAW, QUESTIONS, add_law, jsonl
 from tests.integration.test_evaluation import Embedder
 from tests.pdfs import text_pdf
 
@@ -32,6 +37,7 @@ PUBLIC = {"/api/v1/health/live", "/api/v1/health/ready", "/api/v1/auth/login"}
 # The id names a server setting that every user shares, not something a user owns.
 SHARED = {"/api/v1/models/{model_id}/health"}
 Endpoint = tuple[str, str]
+RUN: dict[str, Any] = {"model": "fake", "rerank": False}
 
 
 def endpoints(app: FastAPI) -> list[Endpoint]:
@@ -48,7 +54,16 @@ def call(
     method, path = endpoint
     # A path parameter that is not in ids raises KeyError: add it to the fixture below.
     body: dict[str, Any] = {}
-    if path.endswith("/search"):
+    if path.endswith("/datasets") and method == "POST":
+        body = {"json": {"name": "fresh", "documents": [LAW]}}
+    elif path.endswith("/cases:import"):
+        body = {"content": jsonl(QUESTIONS).encode()}
+        headers = {**headers, "Content-Type": "application/x-ndjson"}
+    elif path.endswith("/experiments"):
+        body = {"json": {"dataset_id": str(ids["published_id"]), "name": "ex", "runs": [RUN]}}
+    elif path.endswith(("/publish", "/cancel")):
+        body = {}
+    elif path.endswith("/search"):
         body = {"json": {"query": "x", "mode": "sparse"}}
     elif path.endswith("/chat"):
         body = {"json": {"question": "x", "model_id": "fake"}}
@@ -91,8 +106,43 @@ def ids(
     monkeypatch.setattr(get_settings(), "llm_models", [fake])
     app.dependency_overrides[get_embedder] = Embedder
     app.dependency_overrides[get_session_opener] = lambda: lambda: nullcontext(db)
+    # A draft to import into and publish, and a published dataset with an experiment.
+    datasets = DatasetService(db)
+    draft = datasets.create(
+        workspace_id=workspace.id,
+        user_id=owner.id,
+        name="draft",
+        version=1,
+        description="",
+        documents=[SourceDocument.model_validate(LAW)],
+    )
+    published = datasets.create(
+        workspace_id=workspace.id,
+        user_id=owner.id,
+        name="published",
+        version=1,
+        description="",
+        documents=[SourceDocument.model_validate(LAW)],
+    )
+    datasets.import_cases(published, jsonl(QUESTIONS))
+    datasets.publish(published)
+    add_law(db, workspace)
+    experiments = ExperimentService(db)
+    request = ExperimentRequest(
+        dataset_id=published.id, name="ex", runs=[RunConfig.model_validate(RUN)]
+    )
+    experiment = experiments.create(
+        request,
+        experiments.plan(request, workspace_id=workspace.id),
+        workspace_id=workspace.id,
+        user_id=owner.id,
+    )
+    app.dependency_overrides[get_experiment_dispatch] = lambda: lambda _: None
     return {
         "workspace_id": workspace.id,
+        "dataset_id": draft.id,
+        "published_id": published.id,
+        "experiment_id": experiment.id,
         "document_id": document.id,
         "job_id": job.id,
         "model_id": "fake",

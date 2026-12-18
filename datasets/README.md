@@ -178,3 +178,25 @@ continues with the same configuration. Errors are saved, counted as wrong and sh
 column; after three in a row the run stops, and `--retry-errors` asks them again. `summary.md`
 gets every setting with 95% intervals; `dataset compare` takes two `.jsonl` files.
 
+
+## Experiments through the API
+
+The same, without a shell: the web app (Day 35) uses these endpoints, and the worker runs the
+experiment on its own queue. See [ADR 18](../docs/adr/0018-experiments-in-the-api.md).
+
+1. `POST /api/v1/workspaces/{id}/datasets` with `name`, `version` and the `documents` of
+   `documents.json`. The PDFs must be uploaded to the same workspace and ready; they are found by
+   their SHA-256.
+2. `POST /api/v1/datasets/{id}/cases:import` with `questions.jsonl` as the body
+   (`Content-Type: application/x-ndjson`). All lines or none; an existing id is replaced.
+3. `POST /api/v1/datasets/{id}/publish`. From now on the dataset never changes.
+4. `POST /api/v1/workspaces/{id}/experiments` with `dataset_id`, `name`, `runs` (as in the
+   YAML files), optionally `split` and `limit`, and `"dry_run": true` first: the answer is the
+   most the experiment can cost. A hosted model needs `input_usd_per_mtok` and
+   `output_usd_per_mtok` in `DOCGAUGE_LLM_MODELS`, and the experiment needs `budget_usd`.
+5. The same without `dry_run` queues it. `GET /api/v1/experiments/{id}` shows progress, spending
+   and the scores so far, `GET /api/v1/experiments/{id}/results` the answers,
+   `POST /api/v1/experiments/{id}/cancel` stops it before its next question.
+
+A question whose ceiling would take the experiment over its budget is not started; the
+experiment then ends as `over_budget`.

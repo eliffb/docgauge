@@ -70,7 +70,9 @@ services:
     build: ./backend
     environment: *backend-env
     volumes: *storage
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "2"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "documents,experiments", "--concurrency", "2"]
+    # Experiments ask the models, and Ollama runs on the host.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

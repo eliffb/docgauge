@@ -34,5 +34,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 28: Sahte modelle e2e ve v0.3.0](gun-28-surum-0-3.md) | e2e test, test double, belirlenimcilik, ayarla değişen provider, rol ve erişilebilir isim, test piramidi, SemVer, git tag |
 | [Gün 29: Cevap doğruluğu](gun-29-cevap-dogrulugu.md) | Cevap anahtarı, kök eşleştirme, Türkçe normalizasyon (I/ı, NFKD, sayı biçimi, yazıyla sayı), Correct ve Supported, bootstrap güven aralığı, paired bootstrap, metrik seçimi |
 | [Gün 30: Deney runner'ı](gun-30-deney-runner.md) | YAML ve `safe_load`, bildirimsel deney, JSONL, checkpoint ve resume, meta ve digest, survivorship bias, hata oranı, yeniden üretilebilirlik |
+| [Gün 31: Benchmark tabloları ve API](gun-31-benchmark-api.md) | JSONB ve sütun dengesi, CHECK kısıtı, RESTRICT, değişmezlik ve sürüm, kanonik hash, atomik import, tavan maliyet, `Decimal`, `dry_run`, bütçe, fail-safe, time slicing, advisory lock, sweep, koşullu UPDATE |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

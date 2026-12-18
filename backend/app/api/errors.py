@@ -30,6 +30,16 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.ModelUnavailableError: 503,
     errors.ConversationNotFoundError: 404,
     errors.ModelCannotSeeError: 400,
+    errors.DatasetNotFoundError: 404,
+    errors.DatasetExistsError: 409,
+    errors.DatasetPublishedError: 409,
+    errors.DatasetNotPublishedError: 409,
+    errors.InvalidDatasetError: 422,
+    errors.ExperimentNotFoundError: 404,
+    errors.InvalidExperimentError: 422,
+    errors.DocumentsMissingError: 409,
+    errors.BudgetRequiredError: 422,
+    errors.ExperimentFinishedError: 409,
 }
 
 

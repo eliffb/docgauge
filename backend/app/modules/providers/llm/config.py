@@ -32,9 +32,16 @@ class ModelConfig(BaseModel):
     # start without an error, so the system prompt would be lost: sources are left out instead.
     # Must match the server, for Ollama OLLAMA_CONTEXT_LENGTH (default 4096).
     context_tokens: int | None = Field(default=None, gt=0)
+    # US dollars per million tokens, for the cost estimate and budget of experiments. Only for a
+    # hosted model: a local one costs nothing per token. A hosted model without prices cannot be
+    # run in an experiment, since its cost could not be held to a budget.
+    input_usd_per_mtok: float | None = Field(default=None, ge=0)
+    output_usd_per_mtok: float | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def check_provider_settings(self) -> Self:
+        if (self.input_usd_per_mtok is None) != (self.output_usd_per_mtok is None):
+            raise ValueError(f"{self.id}: give both prices, input and output, or neither")
         if self.provider == "openai_compatible" and not self.base_url:
             raise ValueError(f"{self.id}: an openai_compatible model needs a base_url")
         if self.provider == "anthropic":

@@ -412,9 +412,9 @@ Tüm yollar `/api/v1` altında. Listeler cursor ile sayfalanır. Hatalar tek for
 | M2 | `POST /workspaces/{wid}/search` | Adım adım skorlarla; `mode`: `hybrid`, `dense`, `sparse`; `rerank` |
 | M3 | `POST /workspaces/{wid}/chat`, `GET /workspaces/{wid}/conversations`, `GET`, `DELETE /conversations/{id}` | Chat SSE; konuşma yalnızca sahibine görünür |
 | M3 | `GET /models`, `POST /models/{id}/health` | Modeller sunucu konfigürasyonundan |
-| M4 | `POST /datasets`, `POST /datasets/{id}/cases:import`, `POST /datasets/{id}/publish` | JSONL import |
-| M4 | `POST /experiments`, `GET /experiments/{id}`, `GET /experiments/{id}/results` | `dry_run` maliyet tahmini verir |
-| M4 | `POST /experiments/{id}/cancel`, `GET /experiments/compare` | |
+| M4 | `POST`, `GET /workspaces/{wid}/datasets`, `GET /datasets/{id}`, `POST /datasets/{id}/cases:import`, `POST /datasets/{id}/publish` | JSONL import, hepsi ya da hiçbiri; yayımlanan veri seti değişmez |
+| M4 | `POST /workspaces/{wid}/experiments`, `GET /experiments/{id}`, `GET /experiments/{id}/results` | `dry_run` maliyet tahmini verir; ücretli modelde `budget_usd` zorunlu |
+| M4 | `POST /experiments/{id}/cancel` (Gün 31), `GET /experiments/compare` | |
 
 İlk plandan çıkanlar: `/upload-complete` (signed URL ile M5'e kaldı), `/documents/{id}/status` ve `/documents/{id}/processing` (`/jobs/{id}` ve belge detayıyla aynı bilgi), `/retrieval/compare` (deney altyapısı yapıyor).
 
@@ -546,7 +546,8 @@ Ayrıntı Bölüm 10'da.
 - [x] **Gün 29, Cevap doğruluğu:** her soruya cevabın olmazsa olmaz parçaları (`answer_keys`), Türkçe ve İngilizce normalizasyon (`I/ı`, `İ/i`, `1.234,56`, "otuz" = 30), deterministik eşleşme, bootstrap güven aralığı ve paired bootstrap, `dataset score` ve `dataset compare`; eski ölçümlerin ham cevaplarından yeniden puanlanması
   - **Sonuç ([ADR 17](adr/0017-answer-correctness.md)):** answer-v1'den v2'ye Correct %78'den %66'ya düştü ve bu fark kesin (paired bootstrap). Grounded'daki artış ise kesin değil. v2, soruya cevap vermek yerine komşu cümleyi kopyalayabiliyor. Supported (doğru ve kanıtlı) Llama'da %34-41, Qwen2.5 7B'de %44. Sıradaki prompt bu hatayı hedeflemeli.
 - [x] **Gün 30, Deney runner'ı:** deney YAML'ı, kaldığı yerden devam, ham çıktı + model digest + veri seti hash'i + git SHA, hata oranı ayrı
-- [ ] **Gün 31, Benchmark tabloları ve API:** `datasets`, `evaluation_cases`, `benchmark_experiments`, `benchmark_runs`, `benchmark_results`; JSONL import, publish, `dry_run` maliyet tahmini, `budget_usd`
+- [x] **Gün 31, Benchmark tabloları ve API:** `datasets`, `evaluation_cases`, `benchmark_experiments`, `benchmark_runs`, `benchmark_results`; JSONL import, publish, `dry_run` maliyet tahmini, `budget_usd`
+  - **Karar ([ADR 18](adr/0018-experiments-in-the-api.md)):** maliyet tavan olarak tahmin edilir, bütçe her sorudan önce kontrol edilir; deney worker'da 45 dakikalık dilimlerle ve kendi kuyruğunda çalışır. Gerçek bir API ile ölçüm henüz yapılmadı.
 - [ ] **Gün 32, Kontrol koşulları:** closed-book ve oracle; hata retrieval'da mı modelde mi
 - [ ] **Gün 33, LLM judge:** açık uçlu cevaplar için judge, 50 elle etiketli cevapla kalibrasyon (Cohen's kappa)
 - [ ] **Gün 34, Veri seti:** 15-20 belge, 150 soru, `dev`/`test` ayrımı, elle doğrulama

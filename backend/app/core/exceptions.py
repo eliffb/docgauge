@@ -86,3 +86,53 @@ class ModelCannotSeeError(DomainError):
 class ConversationNotFoundError(DomainError):
     code = "conversation_not_found"
     message = "Conversation not found."
+
+
+class DatasetNotFoundError(DomainError):
+    code = "dataset_not_found"
+    message = "Dataset not found."
+
+
+class DatasetExistsError(DomainError):
+    code = "dataset_exists"
+    message = "This workspace has a dataset with this name and version. Raise the version."
+
+
+class DatasetPublishedError(DomainError):
+    code = "dataset_published"
+    message = "The dataset is published and cannot change. Make a new version."
+
+
+class DatasetNotPublishedError(DomainError):
+    code = "dataset_not_published"
+    message = "Only a published dataset can be measured: publish it first."
+
+
+class InvalidDatasetError(DomainError):
+    code = "invalid_dataset"
+    message = "The dataset is not valid."
+
+
+class ExperimentNotFoundError(DomainError):
+    code = "experiment_not_found"
+    message = "Experiment not found."
+
+
+class InvalidExperimentError(DomainError):
+    code = "invalid_experiment"
+    message = "The experiment cannot run with these settings."
+
+
+class DocumentsMissingError(DomainError):
+    code = "documents_missing"
+    message = "Some documents of the dataset are not uploaded and ready in this workspace."
+
+
+class BudgetRequiredError(DomainError):
+    code = "budget_required"
+    message = "The experiment uses a paid model: give budget_usd."
+
+
+class ExperimentFinishedError(DomainError):
+    code = "experiment_finished"
+    message = "The experiment has already finished."

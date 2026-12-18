@@ -10,9 +10,16 @@ DOCUMENTS_QUEUE = "documents"
 PROCESS_TASK = "documents.process"
 SWEEP_TASK = "documents.sweep"
 SWEEP_INTERVAL_SECONDS = 30
+# Their own queue, so that a long experiment never holds up the processing of uploads.
+EXPERIMENTS_QUEUE = "experiments"
+EXPERIMENT_TASK = "experiments.run"
+EXPERIMENT_SWEEP_TASK = "experiments.sweep"
+EXPERIMENT_SWEEP_INTERVAL_SECONDS = 5 * 60
 
 celery_app = Celery(
-    "docgauge", broker=str(get_settings().redis_url), include=["app.workers.document_tasks"]
+    "docgauge",
+    broker=str(get_settings().redis_url),
+    include=["app.workers.document_tasks", "app.workers.experiment_tasks"],
 )
 celery_app.conf.update(
     task_default_queue=DOCUMENTS_QUEUE,
@@ -35,7 +42,12 @@ celery_app.conf.update(
             "task": SWEEP_TASK,
             "schedule": SWEEP_INTERVAL_SECONDS,
             "options": {"expires": SWEEP_INTERVAL_SECONDS},
-        }
+        },
+        "sweep-experiments": {
+            "task": EXPERIMENT_SWEEP_TASK,
+            "schedule": EXPERIMENT_SWEEP_INTERVAL_SECONDS,
+            "options": {"expires": EXPERIMENT_SWEEP_INTERVAL_SECONDS},
+        },
     },
 )
 
