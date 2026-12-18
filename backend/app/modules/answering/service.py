@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, replace
-from uuid import UUID
+from uuid import UUID, uuid5
 
 import structlog
 
@@ -92,6 +92,44 @@ class AnswerService:
         sources = number_sources([hit.chunk for hit in result.hits])
         sources = self.fit(question, [self._with_page_texts(source) for source in sources])
         return self._pages.add_to(sources) if self._pages else sources
+
+    def page_sources(self, question: str, pages: Sequence[tuple[UUID, int]]) -> list[Source]:
+        """Whole pages as sources, in the given order, instead of what the search finds.
+
+        For the oracle control of the evaluation: the model gets the pages with the answer, so
+        a wrong answer is the model's fault, not the search's. Reads the database; the caller
+        checks access.
+        """
+        sources = []
+        for number, (document_id, page) in enumerate(pages, start=1):
+            rows = self._documents.list_pages(document_id, from_page=page, limit=1)
+            if not rows or rows[0].page_number != page:
+                raise LookupError(f"document {document_id} has no page {page}")
+            sources.append(
+                Source(
+                    label=f"S{number}",
+                    # Not a chunk: an id that stays the same for the same page.
+                    chunk_id=uuid5(document_id, f"page-{page}"),
+                    document_id=document_id,
+                    filename=self._documents.filename(document_id) or "",
+                    page_start=page,
+                    page_end=page,
+                    text=rows[0].extracted_text,
+                )
+            )
+        sources = self.fit(question, sources)
+        return self._pages.add_to(sources) if self._pages else sources
+
+    async def generate_closed_book(self, question: str) -> Answer:
+        """The model's answer without any source: what it knows by heart.
+
+        For the closed-book control of the evaluation, with a prompt made for it. A model that
+        answers the questions of a dataset without the documents has seen their content in
+        training, and a score with sources then measures its memory as well.
+        """
+        system, user = self._prompt.render(sources="", question=question)
+        request = self._model.request([Message.text("system", system), Message.text("user", user)])
+        return self.finish(await self._provider.generate(request), [])
 
     def fit(self, question: str, sources: list[Source]) -> list[Source]:
         """Leaves out the last sources while the prompt would not fit into the model's context.

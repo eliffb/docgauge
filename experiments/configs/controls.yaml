@@ -1,0 +1,18 @@
+# Is a wrong answer the search's fault or the model's, and does the model know the answers by
+# heart? The normal setting of ADR 17's best prompt, the same with the pages of the answer
+# (oracle), and without any document (closed book).
+# Run: python -m app.cli dataset experiment ../experiments/configs/controls.yaml --owner you@example.com
+# Then: python -m app.cli dataset attribute ../datasets/mini <normal>.jsonl <oracle>.jsonl --closed-book <closed>.jsonl
+name: controls
+description: answer-v1 with Llama 3 8B, with the search, with the pages of the answer, and without documents.
+dataset: ../../datasets/mini  # relative to this file
+runs:
+  - model: llama3-8b  # an id from DOCGAUGE_LLM_MODELS
+    prompt: answer-v1
+    rerank: false
+  - model: llama3-8b
+    prompt: answer-v1
+    rerank: false
+    context: oracle
+  - model: llama3-8b
+    context: closed_book

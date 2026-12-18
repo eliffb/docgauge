@@ -22,6 +22,10 @@ DOCUMENTS_FILE = "documents.json"
 QUESTIONS_FILE = "questions.jsonl"
 
 Language = Literal["tr", "en"]
+# What the model is given. retrieval: what the search finds, the normal setting. The other two
+# are controls: closed_book gives nothing (does the model know the answers by heart?), oracle
+# gives the pages with the answer (is a wrong answer the search's fault or the model's?).
+Context = Literal["retrieval", "closed_book", "oracle"]
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")]
 
 

@@ -200,3 +200,21 @@ experiment on its own queue. See [ADR 18](../docs/adr/0018-experiments-in-the-ap
 
 A question whose ceiling would take the experiment over its budget is not started; the
 experiment then ends as `over_budget`.
+
+## Controls: closed book and oracle
+
+A run's `context` says what the model is given: `retrieval` (the default), `oracle` (the pages
+of the question's evidence instead of the search results) or `closed_book` (nothing, with the
+prompt `closed-book-v1`). [experiments/configs/controls.yaml](../experiments/configs/controls.yaml)
+runs all three; then:
+
+```bash
+python -m app.cli dataset attribute ../datasets/mini \
+  ../experiments/runs/controls/llama3-8b-answer-v1-s5-norerank.jsonl \
+  ../experiments/runs/controls/llama3-8b-answer-v1-oracle.jsonl \
+  --closed-book ../experiments/runs/controls/llama3-8b-closed-book-v1-closedbook.jsonl
+```
+
+It puts each wrong answer down to the search (the page was missing, or it was there among other
+sources) or to the model (wrong even with the right pages), and says which questions the model
+answers without documents. See [ADR 19](../docs/adr/0019-control-conditions.md).

@@ -36,7 +36,7 @@ def answer_service(session: Session, plan: RunPlan) -> AnswerService:
             embedder=InferenceEmbedder(client, model=settings.embedding_model),
             reranker=(
                 InferenceReranker(client, model=settings.reranker_model)
-                if plan.settings.rerank
+                if plan.settings.rerank and plan.settings.searches
                 else None
             ),
             config_hash=config_hash(),
@@ -49,7 +49,7 @@ def answer_service(session: Session, plan: RunPlan) -> AnswerService:
         if plan.settings.pages
         else None,
         sources=plan.settings.sources,
-        rerank=plan.settings.rerank,
+        rerank=plan.settings.rerank and plan.settings.searches,
     )
 
 

@@ -17,6 +17,7 @@ from app.db.models import (
     BenchmarkResult,
     BenchmarkRun,
     Document,
+    DocumentPage,
     User,
     Workspace,
     WorkspaceMember,
@@ -99,6 +100,15 @@ def add_law(db: Session, workspace: Workspace) -> UUID:
     document = db.get(Document, document_id)
     assert document is not None
     document.checksum, document.status = LAW_SHA, "ready"
+    for number, (text, _) in enumerate(PAGES, start=1):
+        db.add(
+            DocumentPage(
+                document_id=document_id,
+                page_number=number,
+                extracted_text=text,
+                extraction_method="native",
+            )
+        )
     db.flush()
     return document_id
 
@@ -619,3 +629,33 @@ def test_a_cancelled_experiment_is_not_run(
 
     assert (outcome.status, outcome.answered) == ("cancelled", 0)
     assert results(sessions, experiment_id) == []
+
+
+def test_controls_give_the_model_no_sources_or_the_pages_of_the_answer(
+    sessions: sessionmaker[Session], stored: Callable[..., UUID]
+) -> None:
+    experiment_id = stored(
+        {"model": "free", "rerank": False, "context": "closed_book"},
+        {"model": "free", "rerank": False, "context": "oracle"},
+    )
+    provider = Provider()
+
+    outcome = runner(sessions, provider).run(experiment_id)
+
+    assert outcome.status == "completed"
+    with sessions() as session:
+        keys = dict(session.execute(select(BenchmarkRun.id, BenchmarkRun.key)).all())
+    by_run: dict[str, dict[str, Any]] = {}
+    for result in results(sessions, experiment_id):
+        by_run.setdefault(keys[result.run_id], {})[result.record["id"]] = result.record
+    closed = by_run["free-closed-book-v1-closedbook"]
+    oracle = by_run["free-answer-v2-oracle"]
+    # Closed book: asked for every question, with nothing to read.
+    assert all(record["sources"] == [] for record in closed.values())
+    closed_requests = [r for r in provider.requests if "<source" not in str(r.messages)]
+    assert len(closed_requests) == 3
+    # Oracle: exactly the pages of the evidence; the question without an answer is searched.
+    assert oracle["q-01"]["sources"] == ["report.pdf p. 2"]
+    assert oracle["q-02"]["sources"] == ["report.pdf p. 3"]
+    assert len(oracle["q-03"]["sources"]) == 3
+    assert oracle["q-01"]["retrieved"] is True

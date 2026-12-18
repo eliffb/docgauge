@@ -549,7 +549,8 @@ Ayrıntı Bölüm 10'da.
 - [x] **Gün 31, Benchmark tabloları ve API:** `datasets`, `evaluation_cases`, `benchmark_experiments`, `benchmark_runs`, `benchmark_results`; JSONL import, publish, `dry_run` maliyet tahmini, `budget_usd`
   - **Karar ([ADR 18](adr/0018-experiments-in-the-api.md)):** maliyet tavan olarak tahmin edilir, bütçe her sorudan önce kontrol edilir; deney worker'da 45 dakikalık dilimlerle ve kendi kuyruğunda çalışır. 
   - **Sonuç:** Gün 30'daki prompt deneyi API ve worker üzerinden tekrarlandı (mini v2, Llama 3 8B, 80 cevap, 6 dk 47 sn, hata yok, $0). Correct CLI ile aynı (v1 %78, v2 %66), Supported ve Grounded birer soru düşük: sıcaklık 0'da bile cevaplar birebir aynı değil. ADR 17'nin bulgusu geçerli.
-- [ ] **Gün 32, Kontrol koşulları:** closed-book ve oracle; hata retrieval'da mı modelde mi
+- [x] **Gün 32, Kontrol koşulları:** closed-book ve oracle; hata retrieval'da mı modelde mi
+  - **Karar ([ADR 19](adr/0019-control-conditions.md)):** run'ın `context` alanı `retrieval`, `oracle` (kanıt sayfaları, bütün hâliyle) veya `closed_book` (kaynaksız, `closed-book-v1` prompt'u); `dataset attribute` her yanlışı arama (sayfa bulunamadı / bulundu ama model şaştı) ya da model olarak ayırıyor. Ölçüm henüz yapılmadı: [controls.yaml](../experiments/configs/controls.yaml).
 - [ ] **Gün 33, LLM judge:** açık uçlu cevaplar için judge, 50 elle etiketli cevapla kalibrasyon (Cohen's kappa)
 - [ ] **Gün 34, Veri seti:** 15-20 belge, 150 soru, `dev`/`test` ayrımı, elle doğrulama
 - [ ] **Gün 35, Deneyler ekranı:** koşular, karşılaştırma, soru bazında fark

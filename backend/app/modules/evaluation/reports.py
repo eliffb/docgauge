@@ -7,7 +7,7 @@ questions; its version may differ, for example when keys were added.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from app.modules.evaluation.answers import check_answer
 from app.modules.evaluation.dataset import Dataset
@@ -29,6 +29,8 @@ class Scored:
     missing_keys: list[str]
     text: str
     error: bool = False  # counted as wrong everywhere, also on unanswerable questions
+    # A page with the answer was among the sources. None: unanswerable, or not in the report.
+    retrieved: bool | None = None
 
 
 def score_report(report: Mapping[str, Any], dataset: Dataset) -> list[Scored]:
@@ -57,6 +59,7 @@ def score_report(report: Mapping[str, Any], dataset: Dataset) -> list[Scored]:
                     missing_keys=missing,
                     text="",
                     error=True,
+                    retrieved=False if answerable else None,
                 )
             )
             continue
@@ -70,6 +73,7 @@ def score_report(report: Mapping[str, Any], dataset: Dataset) -> list[Scored]:
                 abstained=None if answerable else not found,
                 missing_keys=missing,
                 text=text,
+                retrieved=saved.get("retrieved") if answerable else None,
             )
         )
     return scored
@@ -127,3 +131,60 @@ def compare(first: Sequence[Scored], second: Sequence[Scored], metric: str) -> C
             [float(a_common[q]) for q in common], [float(b_common[q]) for q in common]
         ),
     )
+
+
+# Why a wrong answer was wrong, from the same questions with the oracle control: given the
+# pages with the answer, was the model right?
+Cause = Literal["right", "search_missed", "search_noise", "model"]
+CAUSES: dict[str, str] = {
+    "right": "right with the search",
+    "search_missed": "search: the page with the answer was not among the sources",
+    "search_noise": "search: the page was there, but the model was right only with it alone",
+    "model": "model: wrong even with the pages that have the answer",
+}
+
+
+@dataclass(frozen=True)
+class Attribution:
+    question_id: str
+    cause: Cause
+    # Right without any document: the model knows it by heart. None: no closed-book run.
+    by_heart: bool | None
+
+
+def attribute(
+    normal: Sequence[Scored],
+    oracle: Sequence[Scored],
+    closed_book: Sequence[Scored] | None = None,
+) -> list[Attribution]:
+    """Each question that both runs have and that answer keys can check.
+
+    A question that is wrong with the search and right with the oracle was lost by the search;
+    one that is wrong with both was lost by the model. Errors count as wrong, as everywhere.
+    """
+    with_oracle = {s.question_id: s for s in oracle if s.correct is not None}
+    by_heart = (
+        {s.question_id: s.correct for s in closed_book if s.correct is not None}
+        if closed_book is not None
+        else None
+    )
+    result = []
+    for item in normal:
+        other = with_oracle.get(item.question_id)
+        if item.correct is None or other is None:
+            continue
+        cause: Cause
+        if item.correct:
+            cause = "right"
+        elif other.correct:
+            cause = "search_noise" if item.retrieved else "search_missed"
+        else:
+            cause = "model"
+        result.append(
+            Attribution(
+                item.question_id,
+                cause,
+                by_heart.get(item.question_id) if by_heart is not None else None,
+            )
+        )
+    return result

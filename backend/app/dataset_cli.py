@@ -342,12 +342,15 @@ def _answers_table(dataset: Dataset) -> str:
     return f"answers-{dataset.name}-v{dataset.version}.md"
 
 
-def _model_setup(model: str, prompt: str, *, pages: bool, rerank: bool) -> tuple[Any, Any, Any]:
+def _model_setup(
+    model: str, prompt: str, *, pages: bool, rerank: bool, context: str = "retrieval"
+) -> tuple[Any, Any, Any]:
     """The model's configuration, its provider and the prompt, after checking they can run."""
     import asyncio
 
     from app.modules.answering.prompts import CURRENT, load_prompt
     from app.modules.answering.service import PAGES_PROMPT
+    from app.modules.evaluation.experiment import CLOSED_BOOK_PROMPT
     from app.modules.providers.llm.config import MissingApiKeyError, build_provider
 
     settings = get_settings()
@@ -356,7 +359,11 @@ def _model_setup(model: str, prompt: str, *, pages: bool, rerank: bool) -> tuple
         _stop(f"No model {model!r}. Set DOCGAUGE_LLM_MODELS, see .env.example.")
     try:
         provider = build_provider(config)
-        chosen_prompt = load_prompt(prompt or (PAGES_PROMPT if pages else CURRENT))
+        chosen_prompt = load_prompt(
+            prompt
+            or (CLOSED_BOOK_PROMPT if context == "closed_book" else None)
+            or (PAGES_PROMPT if pages else CURRENT)
+        )
     except (MissingApiKeyError, FileNotFoundError) as exc:
         _stop(str(exc))
     if not asyncio.run(provider.health_check()):
@@ -615,6 +622,41 @@ def dataset_compare(directory: DatasetDir, first: ReportFile, second: ReportFile
         )
 
 
+@datasets.command("attribute")
+def dataset_attribute(
+    directory: DatasetDir,
+    normal: ReportFile,
+    oracle: ReportFile,
+    closed_book: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="A closed-book run of the same model."),
+    ] = None,
+) -> None:
+    """Is a wrong answer the search's fault or the model's? Compares a run with its oracle."""
+    from app.modules.evaluation.reports import CAUSES, attribute, share
+
+    dataset, _ = _open_dataset(directory)
+    items = attribute(
+        _scored(normal, dataset),
+        _scored(oracle, dataset),
+        _scored(closed_book, dataset) if closed_book else None,
+    )
+    if not items:
+        _stop("The two runs have no questions with answer keys in common.")
+    typer.echo(f"{len(items)} questions with answer keys in both runs")
+    for cause, text in CAUSES.items():
+        ids = [item.question_id for item in items if item.cause == cause]
+        typer.echo(f"{len(ids):>3} {len(ids) / len(items) * 100:3.0f}%  {text}")
+        if cause != "right" and ids:
+            typer.echo(f"      {', '.join(ids)}")
+    if closed_book:
+        known = {item.question_id: bool(item.by_heart) for item in items}
+        typer.echo(f"closed book: right without documents {_share_text(share(known))}")
+        right_by_heart = [i.question_id for i in items if i.by_heart and i.cause == "right"]
+        if right_by_heart:
+            typer.echo(f"      right with the search and by heart: {', '.join(right_by_heart)}")
+
+
 STOP_AFTER_ERRORS = 3  # in a row: the model server is down, the rest would fail too
 
 
@@ -674,14 +716,19 @@ def dataset_experiment(
         workspace_id, documents = _prepare(session, dataset, cache, owner, timeout_minutes)
         scorer = answers.Scorer(documents)
         for setting in experiment.runs:
+            rerank = setting.rerank and setting.searches
             config, provider, prompt = _model_setup(
-                setting.model, setting.prompt, pages=setting.pages, rerank=setting.rerank
+                setting.model,
+                setting.prompt,
+                pages=setting.pages,
+                rerank=rerank,
+                context=setting.context,
             )
             key = setting.key(prompt.version)
             store = RunStore(folder, key)
             meta = {
                 "dataset": dataset_meta,
-                "settings": setting.model_dump(),
+                "settings": setting.fingerprint(),
                 "model": {
                     "model": config.model,
                     "digest": model_digest(config),
@@ -690,7 +737,7 @@ def dataset_experiment(
                 "prompt_sha256": prompt.sha256,
                 "config_hash": config_hash(),
                 "embedding_model": settings.embedding_model,
-                "reranker_model": settings.reranker_model if setting.rerank else None,
+                "reranker_model": settings.reranker_model if rerank else None,
             }
             try:
                 store.start(meta, git_sha or None)
@@ -704,7 +751,7 @@ def dataset_experiment(
                 provider,
                 prompt,
                 sources=setting.sources,
-                rerank=setting.rerank,
+                rerank=rerank,
                 pages=setting.pages,
             )
             done = store.done()
@@ -716,7 +763,12 @@ def dataset_experiment(
                 try:
                     result = asyncio.run(
                         answers.answer_question(
-                            service, workspace_id, question, documents, setting.repair
+                            service,
+                            workspace_id,
+                            question,
+                            documents,
+                            setting.repair,
+                            setting.context,
                         )
                     )
                     record = answers.record(result, scorer)

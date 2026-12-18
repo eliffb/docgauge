@@ -28,6 +28,12 @@ def test_the_experiment_in_the_repository_is_valid() -> None:
         "llama3-8b-answer-v1-s5-norerank",
         "llama3-8b-answer-v2-s5-norerank",
     ]
+    controls = load_experiment(REPOSITORY / "experiments" / "configs" / "controls.yaml")
+    assert [run.key(run.prompt_version("answer-v2", "")) for run in controls.runs] == [
+        "llama3-8b-answer-v1-s5-norerank",
+        "llama3-8b-answer-v1-oracle",
+        "llama3-8b-closed-book-v1-closedbook",
+    ]
 
 
 @pytest.mark.parametrize(

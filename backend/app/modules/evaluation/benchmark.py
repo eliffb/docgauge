@@ -267,13 +267,21 @@ def select_questions(dataset: Dataset, split: str | None, limit: int | None) -> 
 
 def ceiling(run: RunPlan, question: Question) -> Decimal:
     """The most that one question of the run can cost."""
+    sources, source_chars = run.settings.sources, cost.SOURCE_CHARS
+    if run.settings.context == "closed_book":
+        sources = 0
+    elif run.settings.context == "oracle" and question.evidence:
+        # The pages of the evidence, whole.
+        sources = len({(e.document, e.page) for e in question.evidence})
+        source_chars = cost.PAGE_CHARS
     tokens = cost.ceiling_tokens(
         run.model,
         run.prompt,
         question.question,
-        sources=run.settings.sources,
+        sources=sources,
         pages=run.settings.pages,
         repair=run.settings.repair,
+        source_chars=source_chars,
     )
     return cost.price(run.model, tokens)
 
@@ -285,7 +293,7 @@ def plan_run(settings: RunConfig, models: Sequence[ModelConfig], *, reranker: bo
         raise InvalidExperimentError(f"No model {settings.model!r} on this server.")
     if settings.pages and not model.vision:
         raise InvalidExperimentError(f"{model.id} cannot read images, so pages is not possible.")
-    if settings.rerank and not reranker:
+    if settings.rerank and settings.searches and not reranker:
         raise InvalidExperimentError("This server has no reranker: set rerank to false.")
     if model.api_key_env and not os.environ.get(model.api_key_env):
         raise InvalidExperimentError(f"{model.id}: the server has no API key for it.")
@@ -294,7 +302,7 @@ def plan_run(settings: RunConfig, models: Sequence[ModelConfig], *, reranker: bo
     except cost.UnknownPriceError as exc:
         raise InvalidExperimentError(f"{exc}; set them in DOCGAUGE_LLM_MODELS.") from exc
     try:
-        prompt = load_prompt(settings.prompt or (PAGES_PROMPT if settings.pages else CURRENT))
+        prompt = load_prompt(settings.prompt_version(CURRENT, PAGES_PROMPT))
     except FileNotFoundError as exc:
         raise InvalidExperimentError(f"No prompt {settings.prompt!r}.") from exc
     return RunPlan(settings.key(prompt.version), settings, model, prompt, Decimal(0))

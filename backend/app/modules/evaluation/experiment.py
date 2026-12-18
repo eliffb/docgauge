@@ -13,13 +13,13 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from statistics import median
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 import httpx2
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from app.modules.evaluation.dataset import Dataset, Slug
+from app.modules.evaluation.dataset import Context, Dataset, Slug
 from app.modules.evaluation.reports import Share, score_report, share, values
 
 
@@ -31,21 +31,55 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+CLOSED_BOOK_PROMPT = "closed-book-v1"
+
+
 class RunConfig(_Strict):
     model: str
-    prompt: str = ""  # empty: the current prompt (or the pages prompt)
+    prompt: str = ""  # empty: the current prompt (or the pages or closed-book prompt)
     sources: Annotated[int, Field(ge=1, le=20)] = 5
     rerank: bool = True
     repair: bool = False
     pages: bool = False
+    context: Context = "retrieval"
+
+    @model_validator(mode="after")
+    def _closed_book_has_nothing_to_read(self) -> Self:
+        if self.context == "closed_book" and (self.pages or self.repair):
+            raise ValueError("closed_book gives no sources: no pages, nothing to repair")
+        return self
+
+    @property
+    def searches(self) -> bool:
+        """Oracle searches too, for the questions without an answer: they have no pages."""
+        return self.context != "closed_book"
+
+    def prompt_version(self, current: str, pages_prompt: str) -> str:
+        if self.prompt:
+            return self.prompt
+        if self.context == "closed_book":
+            return CLOSED_BOOK_PROMPT
+        return pages_prompt if self.pages else current
 
     def key(self, prompt_version: str) -> str:
         """The run's file name: readable, and the same for the same setting."""
+        if self.context == "closed_book":
+            return f"{self.model}-{prompt_version}-closedbook"
+        if self.context == "oracle":
+            return (
+                f"{self.model}-{prompt_version}-oracle"
+                f"{'-repair' if self.repair else ''}{'-pages' if self.pages else ''}"
+            )
         return (
             f"{self.model}-{prompt_version}-s{self.sources}"
             f"{'' if self.rerank else '-norerank'}{'-repair' if self.repair else ''}"
             f"{'-pages' if self.pages else ''}"
         )
+
+    def fingerprint(self) -> dict[str, Any]:
+        """The setting as the meta of a run keeps it. Without the default context, so that runs
+        started before there was one can continue."""
+        return self.model_dump(exclude={"context"} if self.context == "retrieval" else set())
 
 
 class ExperimentConfig(_Strict):

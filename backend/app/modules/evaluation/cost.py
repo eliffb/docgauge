@@ -21,6 +21,8 @@ from app.modules.providers.llm.config import ModelConfig
 
 # A source is a chunk, but a chunk that spans two pages is given with both page texts.
 SOURCE_CHARS = 2 * chunker.MAX_CHARS
+# A whole page, as the oracle control gives it: a dense page of a report or a law.
+PAGE_CHARS = 8000
 # Labels, file names and page numbers around each source.
 SOURCE_OVERHEAD_CHARS = 100
 MILLION = Decimal(1_000_000)
@@ -56,10 +58,11 @@ def ceiling_tokens(
     sources: int,
     pages: bool,
     repair: bool,
+    source_chars: int = SOURCE_CHARS,
 ) -> Tokens:
     """The most tokens one question can take."""
     template = len(prompt.system) + len(prompt.user.template)
-    characters = template + len(question) + sources * (SOURCE_CHARS + SOURCE_OVERHEAD_CHARS)
+    characters = template + len(question) + sources * (source_chars + SOURCE_OVERHEAD_CHARS)
     input_tokens = characters // CHARS_PER_TOKEN + 1
     if pages:
         input_tokens += min(sources * 2, MAX_IMAGES) * IMAGE_TOKENS

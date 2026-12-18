@@ -18,7 +18,7 @@ from app.modules.answering.citations import Citation
 from app.modules.answering.context import Source
 from app.modules.answering.service import Answer, AnswerService
 from app.modules.evaluation.correctness import missing_keys
-from app.modules.evaluation.dataset import Dataset, Question
+from app.modules.evaluation.dataset import Context, Dataset, Question
 from app.modules.evaluation.stats import interval
 
 _MARKER = re.compile(r"\[S\d+\]")
@@ -133,13 +133,25 @@ async def answer_question(
     question: Question,
     documents: Mapping[str, UUID],
     repair: bool,
+    context: Context = "retrieval",
 ) -> AnswerResult:
+    """With context closed_book, the model gets no sources; with oracle, the pages of the
+    question's evidence instead of the search results (see experiment.py). An unanswerable
+    question has no such pages, so oracle searches for it as usual: abstaining is measured
+    the same way in both."""
     started = time.perf_counter()
-    sources = service.find_sources(
-        workspace_id=workspace_id,
-        question=question.question,
-        document_ids=list(documents.values()),
-    )
+    if context == "closed_book":
+        answer = await service.generate_closed_book(question.question)
+        return AnswerResult(question, answer, time.perf_counter() - started)
+    if context == "oracle" and question.evidence:
+        pages = list(dict.fromkeys((documents[e.document], e.page) for e in question.evidence))
+        sources = service.page_sources(question.question, pages)
+    else:
+        sources = service.find_sources(
+            workspace_id=workspace_id,
+            question=question.question,
+            document_ids=list(documents.values()),
+        )
     answer = await service.generate(question.question, sources, repair=repair)
     return AnswerResult(question, answer, time.perf_counter() - started)
 

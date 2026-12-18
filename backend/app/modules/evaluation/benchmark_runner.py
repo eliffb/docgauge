@@ -180,7 +180,7 @@ class ExperimentRunner:
                     "version": row.version,
                     "questions_sha256": row.questions_sha256,
                 },
-                "settings": plan.settings.model_dump(),
+                "settings": plan.settings.fingerprint(),
                 "model": {
                     "model": plan.model.model,
                     "digest": self._digest(plan.model),
@@ -189,7 +189,11 @@ class ExperimentRunner:
                 "prompt_sha256": plan.prompt.sha256,
                 "config_hash": config_hash(),
                 "embedding_model": settings.embedding_model,
-                "reranker_model": settings.reranker_model if plan.settings.rerank else None,
+                "reranker_model": (
+                    settings.reranker_model
+                    if plan.settings.rerank and plan.settings.searches
+                    else None
+                ),
             }
             run.meta = _start(run.meta, meta, self._git_sha, run.key)
             runs.append((run, plan, questions))
@@ -228,6 +232,7 @@ class ExperimentRunner:
                     question,
                     prepared.documents,
                     plan.settings.repair,
+                    plan.settings.context,
                 )
             )
             return answers.record(result, answers.Scorer(prepared.documents))

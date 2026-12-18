@@ -114,6 +114,9 @@ class DocumentRepository:
     def storage_key(self, document_id: UUID) -> str | None:
         return self._session.scalar(select(Document.storage_key).where(Document.id == document_id))
 
+    def filename(self, document_id: UUID) -> str | None:
+        return self._session.scalar(select(Document.filename).where(Document.id == document_id))
+
     def set_status(self, document_id: UUID, status: str, *, page_count: int | None = None) -> None:
         values: dict[str, Any] = {"status": status}
         if page_count is not None:

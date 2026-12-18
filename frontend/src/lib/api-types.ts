@@ -1220,6 +1220,12 @@ export interface components {
              * @default false
              */
             pages: boolean;
+            /**
+             * Context
+             * @default retrieval
+             * @enum {string}
+             */
+            context: "retrieval" | "closed_book" | "oracle";
         };
         /** RunEstimate */
         RunEstimate: {

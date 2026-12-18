@@ -3397,6 +3397,16 @@
             "type": "boolean",
             "title": "Pages",
             "default": false
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "retrieval",
+              "closed_book",
+              "oracle"
+            ],
+            "title": "Context",
+            "default": "retrieval"
           }
         },
         "additionalProperties": false,
