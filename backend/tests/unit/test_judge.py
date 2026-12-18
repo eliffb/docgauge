@@ -19,7 +19,7 @@ from app.modules.providers.llm.config import ModelConfig
 from app.modules.providers.llm.fake import FakeLLMProvider, last_user_text
 from tests.unit.test_correctness import DATASET, kurul
 
-PROMPT = load_prompt("judge-v1")
+PROMPT = load_prompt("judge-v2")
 JUDGE = ModelConfig(id="judge", label="Judge", provider="fake", model="judge")
 
 
@@ -74,6 +74,16 @@ def test_the_judge_reads_the_answer_without_source_markers() -> None:
     assert "Reference answer: Dokuz üyeden." in user.parts[0].text  # type: ignore[union-attr]
     assert "Answer to grade: Kurul dokuz üyeden oluşur ." in user.parts[0].text  # type: ignore[union-attr]
     assert "[S1" not in user.parts[0].text  # type: ignore[union-attr]
+
+
+def test_judge_v2_is_told_the_language_of_the_question() -> None:
+    _, english = messages(PROMPT, kurul(language="en", answer="Nine (9)."), "Nine members.")
+    _, old = messages(load_prompt("judge-v1"), kurul(), "Nine members.")
+
+    assert "Question (English): Kurul" in english.parts[0].text  # type: ignore[union-attr]
+    assert "at most partial" in PROMPT.system
+    # judge-v1 grades the content alone and never names a language.
+    assert "Question: Kurul" in old.parts[0].text  # type: ignore[union-attr]
 
 
 def test_no_answer_is_incorrect_without_asking_the_judge() -> None:
@@ -152,7 +162,7 @@ def test_judge_labels_and_calibrate_commands(
     write_jsonl(sheet, lines)
     judged_sheet = invoke(cli, ["dataset", "judge", str(directory), str(sheet), "--model", "judge"])
     calibrated = invoke(
-        cli, ["dataset", "calibrate", str(sheet), str(tmp_path / "labels.judge-judge.jsonl")]
+        cli, ["dataset", "calibrate", str(sheet), str(tmp_path / "labels.judge-v1-judge.jsonl")]
     )
 
     assert unlabelled.exit_code == 1

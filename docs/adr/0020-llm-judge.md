@@ -30,6 +30,14 @@ any result rests on them (validity rule 1 of the plan).
   keys stay the main metric and the judge is reported next to them.
 - `dataset judge` also reports the judge's agreement with the answer keys. That is no
   calibration, since the keys are a measurement too, but it shows quickly where the two differ.
+- **A second prompt grades the answer's language too (`judge-v2`).** A reader who asks in
+  Turkish expects a Turkish answer. `judge-v2` is told the question's language and grades an
+  answer whose own sentences are in another language at most `partial`. Quotations from the
+  documents, single foreign words and answers of only numbers or names do not count. `judge-v1`
+  stays as it was published and grades the content alone, so the two can be compared on the
+  same sheet: the difference is what the language rule changes. Verdicts are written to
+  `<sheet>.<prompt>-<judge>.jsonl`, one file per prompt. `judge-v1` stays the default,
+  because it agreed better with the person (Results).
 - The judge should be of another model family than the graded model: a model tends to rate its
   own way of writing higher. The command warns when a model grades its own answers.
 
@@ -37,8 +45,34 @@ any result rests on them (validity rule 1 of the plan).
 
 Not measured yet. The sheet
 [experiments/labels/mini-v2-llama3.jsonl](../../experiments/labels/mini-v2-llama3.jsonl) holds 50
-answers of Llama 3 8B (with the search and with the oracle pages) and waits for a person's
-labels.
+answers of Llama 3 8B (with the search and with the oracle pages), labelled by the rules of
+`judge-v2`: 34 `correct`, 9 `partial`, 7 `incorrect`. Seven of the partial labels are right
+answers in English to Turkish questions. The labels were drafted by Claude and checked by the
+author.
+
+Judge: Qwen 2.5 7B through Ollama, temperature 0, another family than the graded Llama 3.
+50 answers, no judge errors.
+
+| Prompt | Right or not: agree | kappa (95%) | Three verdicts: agree | kappa (95%) |
+|---|---:|---:|---:|---:|
+| judge-v1 | 76% | 0.43 (0.15 to 0.68) | 68% | 0.31 (0.08 to 0.54) |
+| judge-v2 | 68% | 0.31 (0.05 to 0.56) | 64% | 0.31 (0.06 to 0.55) |
+
+**Neither judge is a main metric.** Answer keys stay the main metric.
+
+- **judge-v1** is lenient about language, as it was told to be. Six of its seven "correct"
+  verdicts where the person said `partial` are English answers to Turkish questions. The
+  other disagreements are cases where it is stricter than the person: it wants the date and
+  law number that the question did not ask for, or it marks down extra detail.
+- **judge-v2 did not learn the rule and became stricter elsewhere.** It still calls the same
+  English answers right, with reasons such as "matches the reference in facts and language".
+  It also marked down more right Turkish answers (24 of 34 instead of 29), for "a different
+  word order", "omits the currency" or "more information than asked". A longer rule made a 7B
+  judge less exact, not more.
+- **Next:** the language check can be done in code, without a model. If the six English
+  answers are capped at `partial`, judge-v1's agreement on right or not becomes 90%, kappa
+  about 0.78. That figure is worked out after seeing the data and is not a measurement. It is
+  a reason to build the check and calibrate it on a new sheet.
 
 ## Consequences
 

@@ -8,6 +8,10 @@ person: see `calibrate` in the command line and Cohen's kappa in stats.py.
 The judge gets the reference answer and is told not to use its own knowledge, so it compares
 two texts instead of answering the question itself. A judge of another model family than the
 graded model is better: a model tends to like its own way of writing.
+
+judge-v2 adds the reader's rule that a question is answered in its own language: an answer in
+another language is at most partial. judge-v1 grades the content alone and stays the default:
+with Qwen 2.5 7B it agreed better with a person (ADR 20), and v2 did not apply the rule.
 """
 
 import json
@@ -24,6 +28,8 @@ from app.modules.providers.llm.config import ModelConfig
 JUDGE_PROMPT = "judge-v1"
 Verdict = Literal["correct", "partial", "incorrect"]
 VERDICTS: tuple[str, ...] = get_args(Verdict)
+# The question's language, named for the judge (judge-v2); judge-v1 does not use it.
+LANGUAGE_NAMES = {"tr": "Turkish", "en": "English"}
 # The judge writes one line of JSON; a longer reason is cut by the output limit, not an error.
 JUDGE_OUTPUT_TOKENS = 200
 
@@ -70,6 +76,7 @@ def parse_verdict(output: str) -> tuple[Verdict, str]:
 def messages(prompt: Prompt, question: Question, answer: str) -> list[Message]:
     user = prompt.user.substitute(
         question=question.question,
+        language=LANGUAGE_NAMES[question.language],
         reference=question.answer or "",
         # "[S1]" means nothing to the judge, and "1" could read as a number.
         answer=" ".join(_MARKER.sub(" ", answer).split()),

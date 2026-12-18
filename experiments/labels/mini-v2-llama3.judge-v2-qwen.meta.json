@@ -1,0 +1,17 @@
+{
+  "dataset": {
+    "name": "mini",
+    "version": 2
+  },
+  "settings": {
+    "judge": "qwen",
+    "prompt": "judge-v2",
+    "answers": "mini-v2-llama3.jsonl"
+  },
+  "model": {
+    "model": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e"
+  },
+  "prompt_sha256": "65a79b3df1da416346018be16524920c7d178f2a1567e969eb17d4981e449f88",
+  "git_shas": []
+}

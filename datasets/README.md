@@ -222,7 +222,8 @@ answers without documents. See [ADR 19](../docs/adr/0019-control-conditions.md).
 ## The judge and its calibration
 
 A model can grade answers against the reference answer: `correct`, `partial` or `incorrect`
-(prompt `judge-v1`). It is trusted only as far as it agrees with a person. See
+(prompt `judge-v1`, the content alone; `judge-v2` also grades an answer in another language
+than the question at most `partial`, but measured worse). It is trusted only as far as it agrees with a person. See
 [ADR 20](../docs/adr/0020-llm-judge.md).
 
 ```bash
@@ -230,8 +231,8 @@ A model can grade answers against the reference answer: `correct`, `partial` or 
 python -m app.cli dataset labels ../datasets/mini <run>.jsonl <run>.jsonl --out ../experiments/labels/<name>.jsonl
 # The judge grades the same sheet, and any run.
 python -m app.cli dataset judge ../datasets/mini ../experiments/labels/<name>.jsonl --model <judge>
-# Agreement and Cohen's kappa.
-python -m app.cli dataset calibrate ../experiments/labels/<name>.jsonl ../experiments/labels/<name>.judge-<judge>.jsonl
+# Agreement and Cohen's kappa. Add --prompt judge-v2 to the line above for the language rule.
+python -m app.cli dataset calibrate ../experiments/labels/<name>.jsonl ../experiments/labels/<name>.judge-v1-<judge>.jsonl
 ```
 
 The judge becomes a main metric only if the whole 95% interval of kappa is above 0.6.

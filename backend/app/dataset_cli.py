@@ -693,12 +693,13 @@ def dataset_judge(
     served = {r.get("served_model") for r in records} - {None}
     if config.model in served:
         typer.echo(f"Warning: {config.model} grades its own answers; it may favour them.")
-    store = RunStore(answers_file.parent, f"{answers_file.stem}.judge-{config.id}")
+    # One file per prompt and judge: judge-v1 and judge-v2 verdicts are compared, not mixed.
+    store = RunStore(answers_file.parent, f"{answers_file.stem}.{prompt}-{config.id}")
     try:
         store.start(
             {
                 "dataset": {"name": dataset.name, "version": dataset.version},
-                "settings": {"judge": config.id, "answers": answers_file.name},
+                "settings": {"judge": config.id, "prompt": prompt, "answers": answers_file.name},
                 "model": {"model": config.model, "digest": model_digest(config)},
                 "prompt_sha256": chosen.sha256,
             },
@@ -787,7 +788,8 @@ def dataset_labels(
     """Draw answers for a person to grade, the ground truth that the judge is measured against.
 
     Each line gets an empty "human" field: write correct, partial or incorrect into it, by the
-    same rules as the judge (prompts/judge-v1.txt), without looking at the judge's verdicts.
+    same rules as the judge (prompts/judge-v1.txt; judge-v2 for the language rule), without
+    looking at the judge's verdicts.
     """
     import random
 

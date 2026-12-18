@@ -100,6 +100,44 @@ Bugünün dersi şu: **Her ölçüm aracı (metrik, judge, test) kendisi de öl�
 anahtarlarıyla judge'ın uyumu da raporlanıyor, ama bu kalibrasyon sayılmaz. İkisi de birer
 ölçüm; altın standart yalnızca insan etiketi.
 
+## 7. judge-v2: dil de notun parçası
+
+Türkçe soruya İngilizce cevap, içeriği doğru olsa bile bir Türk okuyucu için tam cevap değil.
+`judge-v1` yalnızca içeriği karşılaştırıyor ("dil puanlanmaz" diyor). Bu kural etiketlerde
+var ama judge'da yoksa, kappa judge'ın kötü olduğu için değil, iki tarafın farklı kurallarla
+puanladığı için düşer. Önce kuralı ikisinde de aynı yapmak gerekiyor.
+
+`judge-v2` iki şey ekliyor:
+
+- Prompt'a sorunun dili açıkça yazılıyor: `Question (Turkish): ...`. Dil, veri setindeki
+  `language` alanından geliyor. Küçük bir modelin dili tahmin etmesine güvenmek yerine ona
+  söylemek daha sağlam.
+- Kural: cevabın kendi cümleleri başka dildeyse karar **en fazla `partial`**. Belgeden alıntılar,
+  tek tük yabancı kelimeler ("et owners") ve yalnızca sayı ya da isimden oluşan cevaplar ("GV.SC",
+  "Six") sayılmıyor.
+
+`judge-v1` silinmedi ve değişmedi: yayımlanmış prompt'lar asla değişmez, değişiklik yeni bir
+dosyadır. İkisi aynı etiket dosyasında çalıştırılınca aradaki fark, dil kuralının kendisini
+gösteriyor. Kararlar `<dosya>.judge-v1-<model>.jsonl` ve `<dosya>.judge-v2-<model>.jsonl`
+olarak ayrı yazılıyor.
+
+### Ölçüm ne dedi?
+
+Judge olarak Qwen 2.5 7B kullanıldı ve 50 cevap puanlandı. "Doğru mu, değil mi" kappa'sı
+`judge-v1` için 0,43, `judge-v2` için 0,31. İkisi de 0,6 eşiğinin altında. Beklentinin tersine
+`judge-v2` daha kötü çıktı:
+
+- İngilizce cevaplara yine "correct" dedi, hatta gerekçesine "dil de uyuyor" yazdı. Kural
+  prompt'ta vardı ama model uygulamadı.
+- Ek kural modeli genel olarak sertleştirdi. "Kelime sırası farklı", "para birimi yok" gibi
+  gerekçelerle doğru Türkçe cevapları `partial`'a düşürdü.
+
+Dersi: **Küçük bir modele kural eklemek, o kuralı uyguladığı anlamına gelmez.** Prompt uzayınca
+model başka yerlerde de davranış değiştirebilir. Dil gibi mekanik bir kontrolü kodla yapmak daha
+güvenilir. Modelin işi yalnızca içeriği karşılaştırmak olmalı. Bu yüzden her prompt değişikliği
+yeniden kalibre ediliyor: sonuç tahmin edilemiyor, ancak ölçülebiliyor. Varsayılan judge,
+daha iyi ölçülen `judge-v1` olarak kaldı.
+
 ## Kendin dene
 
 ```powershell
@@ -121,3 +159,5 @@ satırda `question`, `reference` ve `text` (modelin cevabı) var. `human` alanı
 5. Etiketleyen kişi neden judge'ın kararlarını görmemeli?
 6. Kural neden kappa'nın kendisine değil, aralığının alt ucuna bakıyor?
 7. Judge'ın prompt'u değişirse kalibrasyon neden yeniden yapılmalı?
+8. Etiketler dil kuralını içerip judge içermezse kappa'ya ne olur? Bu judge'ın hatası mı?
+9. Sorunun dili neden judge'a tahmin ettirilmiyor da açıkça veriliyor?
