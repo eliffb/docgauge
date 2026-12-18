@@ -233,6 +233,10 @@ async def test_health_checks_look_for_the_model() -> None:
         base_url="http://ollama.test/v1", model="qwen3:4b", transport=ollama
     )
     assert not await missing.health_check()
+    untagged = OpenAICompatibleProvider(
+        base_url="http://ollama.test/v1", model="llama3", transport=ollama
+    )
+    assert await untagged.health_check()  # listed as llama3:latest
 
     claude = Replay("anthropic", "model.json")
     assert await RECORDED[1].make(claude).health_check()

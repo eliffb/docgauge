@@ -139,7 +139,9 @@ class OpenAICompatibleProvider:
             return False
         if response.status_code != 200:
             return False
-        return any(model.get("id") == self._model for model in response.json().get("data", []))
+        # Ollama lists "name:latest" for a model that was created or pulled as "name".
+        names = {self._model, f"{self._model}:latest"}
+        return any(model.get("id") in names for model in response.json().get("data", []))
 
 
 def _body(request: GenerationRequest, *, stream: bool) -> dict[str, Any]:

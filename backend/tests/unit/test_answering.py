@@ -38,6 +38,8 @@ SOURCES = [KURUL, SURE]
 # traceable to the text that produced them.
 PUBLISHED = {
     "answer-v1": "9bc7882447ca9c51295d8b6716bcbc7c192b5f9f887f439543532d31dfc8031b",
+    "answer-v2": "9c295fd5b7e1f49d534d59e4664299161a0f01f33a54059a77de0cf90e90601c",
+    "answer-pages-v1": "66cafc773f9c778e8a72878a6cf1e79235ac211abb4a2f12fa06d51bc49311ab",
 }
 
 

@@ -123,6 +123,24 @@ type and language, and writes the same as Markdown and every single result as JS
 settings (for example another embedding model) it processes them again first. The documents stay
 in the workspace, so the searches can be repeated in the web app.
 
+### Measuring the answers
+
+`dataset answer` uses the same workspace and asks every question, also the unanswerable ones,
+with one model from `DOCGAUGE_LLM_MODELS`:
+
+```bash
+docker compose run --rm -v ./datasets:/datasets -v ./experiments:/experiments api \
+  python -m app.cli dataset answer /datasets/mini --owner you@example.com --model local
+```
+
+Options: `--prompt answer-v1`, `--sources 8`, `--no-rerank`, `--repair` (ask once more when a
+quote is not found), `--pages` (multimodal, for a model with `"vision": true`) and `--limit 5` to
+try a setting on the first questions. For each question it records whether a page with the answer
+was among the sources (search) and whether the answer cites such a page with a verified quote
+(model), and whether unanswerable questions were declined. Every answer is in the JSON report.
+A full run adds a line to `experiments/results/answers.md`, so that settings are compared on the
+same questions; a run with `--limit` does not.
+
 If a source changes its file, `download` stops with "the file at the source has changed". The
 questions were written for the old file; check them against the new one before replacing the
 checksum.

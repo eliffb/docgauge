@@ -14,6 +14,11 @@ from app.modules.answering.context import Source
 NOT_FOUND = "NOT_FOUND"
 # Shorter quotes are found almost anywhere ("the", "12"), so they would prove nothing.
 MIN_QUOTE_CHARS = 8
+# A verified quote of fewer words that is not a sentence is often a heading or a table cell
+# ("Tools Purpose"): it is in the source, but it hardly supports a statement. Shown as weak
+# evidence, as are quotes in capitals, which are headings ("SECTION 3 DEFINITIONS").
+WEAK_QUOTE_WORDS = 5
+_SENTENCE_END = ".!?;:"
 
 # [S1], [S1, S3], [S1][S2]
 _MARKER = re.compile(r"\[\s*(S\d+(?:\s*[,;]\s*S\d+)*)\s*\]", re.IGNORECASE)
@@ -34,10 +39,24 @@ class Citation:
     source: Source | None  # None: the model named a source that it was not given
     problem: Problem | None
     page: int | None  # where the quote is; the first page of the source if it cannot tell
+    # Set when the quote is not in the source the model named but in another one it was given:
+    # the label of that one. source is then that source.
+    found_in: str | None = None
 
     @property
     def verified(self) -> bool:
         return self.problem is None
+
+    @property
+    def weak(self) -> bool:
+        """Verified, but a heading rather than a statement that supports the answer."""
+        if not self.verified or not self.quote:
+            return False
+        quote = self.quote.strip()
+        letters = [char for char in quote if char.isalpha()]
+        capitals = len(letters) >= 8 and all(char.isupper() for char in letters)
+        short = len(quote.split()) < WEAK_QUOTE_WORDS and quote[-1] not in _SENTENCE_END
+        return capitals or short
 
 
 @dataclass(frozen=True)
@@ -58,7 +77,9 @@ def parse_answer(output: str, sources: list[Source]) -> ParsedAnswer:
     return ParsedAnswer(
         text=text,
         found=True,
-        citations=[_check(label, quotes.get(label), by_label.get(label)) for label in labels],
+        citations=[
+            _check(label, quotes.get(label), by_label.get(label), sources) for label in labels
+        ],
     )
 
 
@@ -91,7 +112,7 @@ def _says_unused(quote: str) -> bool:
     return word in {"", NOT_FOUND, "N/A", "NA", "NONE", "NOT_USED", "UNUSED"}
 
 
-def _check(label: str, quote: str | None, source: Source | None) -> Citation:
+def _check(label: str, quote: str | None, source: Source | None, sources: list[Source]) -> Citation:
     if source is None:
         return Citation(label, quote, None, "unknown_source", None)
     if not quote:
@@ -99,7 +120,12 @@ def _check(label: str, quote: str | None, source: Source | None) -> Citation:
     if len(normalize_for_match(quote)) < MIN_QUOTE_CHARS:
         return Citation(label, quote, source, "quote_too_short", source.page_start)
     if not quote_in_text(quote, source.text):
-        return Citation(label, quote, source, "quote_not_found", source.page_start)
+        # Models mix up the numbers of neighbouring sources. The quote then still proves
+        # something, only about the source it is in, and that is the page to show.
+        other = next((s for s in sources if s is not source and quote_in_text(quote, s.text)), None)
+        if other is None:
+            return Citation(label, quote, source, "quote_not_found", source.page_start)
+        return Citation(label, quote, other, None, _page_of(quote, other), found_in=other.label)
     return Citation(label, quote, source, None, _page_of(quote, source))
 
 

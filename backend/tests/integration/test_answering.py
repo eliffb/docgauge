@@ -70,7 +70,7 @@ async def test_an_answer_with_a_verified_source(db: Session, workspace: Workspac
     assert citation.verified
     assert (citation.source and citation.source.document_id, citation.page) == (document_id, 2)
     assert [source.label for source in result.sources] == ["S1", "S2"]
-    assert result.prompt_version == "answer-v1"
+    assert result.prompt_version == "answer-v2"
     assert result.generation is not None and result.generation.served_model == "fake"
     (request,) = fake.requests
     assert [message.role for message in request.messages] == ["system", "user"]

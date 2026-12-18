@@ -6,7 +6,7 @@ from pathlib import Path
 from string import Template
 
 PROMPTS = Path(__file__).parent / "prompts"
-CURRENT = "answer-v1"
+CURRENT = "answer-v2"
 
 
 @dataclass(frozen=True)
@@ -20,7 +20,8 @@ class Prompt:
         return self.system, self.user.substitute(sources=sources, question=question)
 
 
-def load_prompt(version: str = CURRENT) -> Prompt:
+def load_prompt(version: str | None = None) -> Prompt:
+    version = version or CURRENT
     # Line endings normalized: a checkout on Windows must give the same hash.
     text = (PROMPTS / f"{version}.txt").read_text(encoding="utf-8").replace("\r\n", "\n")
     _, rest = text.split("=== system ===\n", 1)

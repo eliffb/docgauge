@@ -1,0 +1,1302 @@
+{
+  "dataset": {
+    "name": "mini",
+    "version": 1,
+    "questions_sha256": "b2da7ead5997306166a4470816bcaf8d02dc4554a23bc31b80595e5b677a4458"
+  },
+  "created_at": "2026-12-18T11:50:39+00:00",
+  "git_sha": "c219c6a+dirty",
+  "config_hash": "78721d98f669a6d20f7a6f658f5be5a4b4eb9aa9f4c07f6986b474c7afb85ff5",
+  "settings": {
+    "model_id": "qwen25vl-3b",
+    "model_label": "Qwen2.5-VL 3B (12k context)",
+    "prompt": "answer-v2",
+    "sources": 5,
+    "rerank": false,
+    "repair": false
+  },
+  "model": {
+    "model": "docgauge-qwen2.5vl-3b-12k",
+    "context_tokens": 12288
+  },
+  "prompt_sha256": "9c295fd5b7e1f49d534d59e4664299161a0f01f33a54059a77de0cf90e90601c",
+  "embedding_model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+  "reranker_model": null,
+  "limit": null,
+  "summary": {
+    "answerable": 32,
+    "retrieved": 0.96875,
+    "answered": 1.0,
+    "grounded": 0.09375,
+    "grounded_if_retrieved": 0.0967741935483871,
+    "unanswerable": 8,
+    "abstained": 0.0,
+    "citations": 43,
+    "verified": 0.11627906976744186,
+    "weak": 0.0,
+    "repaired": 0,
+    "median_seconds": 1.89344752949998,
+    "mean_output_tokens": 61.85
+  },
+  "questions": [
+    {
+      "id": "kvkk-01",
+      "type": "numeric",
+      "expected": "En geç otuz gün içinde, kural olarak ücretsiz.",
+      "found": true,
+      "text": "Veri sorumlusu, ilgili kişinin başvurusunu en geç 30 gün içinde sonuçlandırmak zorundadır [S1].",
+      "output": "Veri sorumlusu, ilgili kişinin başvurusunu en geç 30 gün içinde sonuçlandırmak zorundadır [S1].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 5",
+        "tr-kvkk-scan.pdf p. 5-6",
+        "tr-kvkk-scan.pdf p. 6",
+        "tr-kvkk-scan.pdf p. 4-5",
+        "tr-kvkk-scan.pdf p. 4"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 5
+        }
+      ],
+      "seconds": 12.99,
+      "input_tokens": 2595,
+      "output_tokens": 34
+    },
+    {
+      "id": "kvkk-02",
+      "type": "numeric",
+      "expected": "15.000 Türk lirasından 1.000.000 Türk lirasına kadar.",
+      "found": true,
+      "text": "Veri güvenliğine ilişkin yükümlülükleri yerine getirmeyenlere 15.000 Türk lirasından 1.000.000 Türk lirasına kadar idari para cezası verilir [S2].",
+      "output": "Veri güvenliğine ilişkin yükümlülükleri yerine getirmeyenlere 15.000 Türk lirasından 1.000.000 Türk lirasına kadar idari para cezası verilir [S2].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 7-8",
+        "tr-kvkk-scan.pdf p. 7",
+        "tr-tuketici.pdf p. 41",
+        "tr-tuketici.pdf p. 40-41",
+        "tr-tuketici.pdf p. 43"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 7
+        }
+      ],
+      "seconds": 2.97,
+      "input_tokens": 2797,
+      "output_tokens": 60
+    },
+    {
+      "id": "kvkk-03",
+      "type": "fact",
+      "expected": "Dokuz üyeden.",
+      "found": true,
+      "text": "Kurul, dokuz üyeden oluşur [S3].",
+      "output": "Kurul, dokuz üyeden oluşur [S3].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 7-8",
+        "tr-kvkk-scan.pdf p. 13-14",
+        "tr-kvkk-scan.pdf p. 8",
+        "tr-kvkk-scan.pdf p. 14-15",
+        "tr-kvkk-scan.pdf p. 18-19"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 8
+        }
+      ],
+      "seconds": 1.39,
+      "input_tokens": 2808,
+      "output_tokens": 15
+    },
+    {
+      "id": "kvkk-04",
+      "type": "multi_page",
+      "expected": "Veri sorumlusunun cevabını öğrendiği tarihten itibaren otuz gün, her hâlde başvuru tarihinden itibaren altmış gün içinde.",
+      "found": true,
+      "text": "Başvuru reddedilmesi, verilen cevabın yetersiz bulunması veya süresinde cevap verilmemesi durumunda, ilgili kişi, veri sorumlusunun cevabını öğrendiği tarihten itibaren otuz ve her hâlde başvuru tarihinden itibaren altmış gün içinde Kurula şikâyette bulunabilir. [S1]",
+      "output": "Başvuru reddedilmesi, verilen cevabın yetersiz bulunması veya süresinde cevap verilmemesi durumunda, ilgili kişi, veri sorumlusunun cevabını öğrendiği tarihten itibaren otuz ve her hâlde başvuru tarihinden itibaren altmış gün içinde Kurula şikâyette bulunabilir. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 5-6",
+        "tr-kvkk-scan.pdf p. 6",
+        "tr-kvkk-scan.pdf p. 5",
+        "tr-kvkk-scan.pdf p. 17-18",
+        "tr-kvkk-scan.pdf p. 10"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 5
+        }
+      ],
+      "seconds": 3.13,
+      "input_tokens": 2604,
+      "output_tokens": 94
+    },
+    {
+      "id": "kvkk-05",
+      "type": "fact",
+      "expected": "Ankara.",
+      "found": true,
+      "text": "The headquarters of the Turkish Personal Data Protection Authority is in Ankara. [S3]",
+      "output": "The headquarters of the Turkish Personal Data Protection Authority is in Ankara. [S3]\n---\n[S3] \"Kurumun merkezi Ankara”dadır.\"",
+      "retrieved": true,
+      "grounded": true,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 8",
+        "en-nist-csf.pdf p. 25",
+        "tr-kvkk-scan.pdf p. 7-8",
+        "en-nist-ai-rmf.pdf p. 13",
+        "en-nist-csf.pdf p. 20-21"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": "Kurumun merkezi Ankara”dadır.",
+          "problem": null,
+          "weak": false,
+          "found_in": null,
+          "page": 8
+        }
+      ],
+      "seconds": 1.55,
+      "input_tokens": 1959,
+      "output_tokens": 35
+    },
+    {
+      "id": "kvkk-06",
+      "type": "table",
+      "expected": "195.",
+      "found": true,
+      "text": "Kişisel Verileri Koruma Kurumu kadro listesinde toplam 20 kadro vardır. [S3]",
+      "output": "Kişisel Verileri Koruma Kurumu kadro listesinde toplam 20 kadro vardır. [S3]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 14-15",
+        "tr-kvkk-scan.pdf p. 13-14",
+        "tr-kvkk-scan.pdf p. 18-19",
+        "tr-kvkk-scan.pdf p. 7-8",
+        "tr-kvkk-scan.pdf p. 13"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 18
+        }
+      ],
+      "seconds": 1.82,
+      "input_tokens": 2802,
+      "output_tokens": 30
+    },
+    {
+      "id": "kvkk-07",
+      "type": "multi_page",
+      "expected": "Dört yıl. İlk seçilen Başkan, İkinci Başkan ve kurayla belirlenen iki üye altı yıl, diğer beş üye dört yıl görev yapar.",
+      "found": true,
+      "text": "Kurul üyelerinin görev süresi dört yıldır. [S2] \"Kurul üyelerinin görev süresi dört yıldır.\"\n\nKurul üyeleri için farklı bir süre var. [S2] \"Kurul üyeleri, görev süresi dolmadan herhangi bir sebeple görevi sona erer.\"",
+      "output": "Kurul üyelerinin görev süresi dört yıldır. [S2] \"Kurul üyelerinin görev süresi dört yıldır.\"\n\nKurul üyeleri için farklı bir süre var. [S2] \"Kurul üyeleri, görev süresi dolmadan herhangi bir sebeple görevi sona erer.\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 9-10",
+        "tr-kvkk-scan.pdf p. 9",
+        "tr-tuketici.pdf p. 31-32",
+        "tr-kvkk-scan.pdf p. 17-18",
+        "tr-kvkk-scan.pdf p. 10"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 9
+        }
+      ],
+      "seconds": 2.53,
+      "input_tokens": 2507,
+      "output_tokens": 77
+    },
+    {
+      "id": "tuketici-01",
+      "type": "fact",
+      "expected": "Sözleşmeden dönme, ayıp oranında bedelden indirim, ücretsiz onarım ve ayıpsız misli ile değiştirme.",
+      "found": true,
+      "text": "Tüketici, malın ayıplı olduğunun anlaşılması durumunda, satılanı geri vermeye hazır olduğunu bildirerek sözleşmeden dönme, satılanı alıkoyup ayıp oranında satış bedelinden indirim isteme, aşırı bir masraf gerektirmediği takdirde, bütün masrafları satıcıya ait olmak üzere satılanın ücretsiz onarılmasını isteme ve İmkân varsa, satılanın ayıpsız bir misli ile değiştirilmesini isteme haklarından birini kullanabilir. [S1]",
+      "output": "Tüketici, malın ayıplı olduğunun anlaşılması durumunda, satılanı geri vermeye hazır olduğunu bildirerek sözleşmeden dönme, satılanı alıkoyup ayıp oranında satış bedelinden indirim isteme, aşırı bir masraf gerektirmediği takdirde, bütün masrafları satıcıya ait olmak üzere satılanın ücretsiz onarılmasını isteme ve İmkân varsa, satılanın ayıpsız bir misli ile değiştirilmesini isteme haklarından birini kullanabilir. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 5-6",
+        "tr-tuketici.pdf p. 5",
+        "tr-tuketici.pdf p. 6",
+        "tr-tuketici.pdf p. 6-7",
+        "tr-tuketici.pdf p. 7"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 5
+        }
+      ],
+      "seconds": 3.67,
+      "input_tokens": 2457,
+      "output_tokens": 133
+    },
+    {
+      "id": "tuketici-02",
+      "type": "numeric",
+      "expected": "Azami otuz iş günü; konut ve tatil amaçlı taşınmazlarda altmış iş günü.",
+      "found": true,
+      "text": "Ücretsiz onarım veya değiştirme talebi en geç 30 iş günü içinde yerine getirilmelidir. [S1] \"Ücretsiz onarım veya malın ayıpsız misli ile değiştirilmesi haklarından birinin seçilmesi durumunda bu talebin satıcıya, üreticiye veya ithalatçıya yöneltilmesinden itibaren azami otuz iş günü, konut ve tatil amaçlı taşınmazlarda ise altmış iş günü içinde yerine getirilmesi zorunludur.\"",
+      "output": "Ücretsiz onarım veya değiştirme talebi en geç 30 iş günü içinde yerine getirilmelidir. [S1] \"Ücretsiz onarım veya malın ayıpsız misli ile değiştirilmesi haklarından birinin seçilmesi durumunda bu talebin satıcıya, üreticiye veya ithalatçıya yöneltilmesinden itibaren azami otuz iş günü, konut ve tatil amaçlı taşınmazlarda ise altmış iş günü içinde yerine getirilmesi zorunludur.\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 6",
+        "tr-tuketici.pdf p. 7-8",
+        "tr-tuketici.pdf p. 20",
+        "tr-tuketici.pdf p. 5-6",
+        "tr-kvkk-scan.pdf p. 6"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 6
+        }
+      ],
+      "seconds": 3.78,
+      "input_tokens": 2591,
+      "output_tokens": 129
+    },
+    {
+      "id": "tuketici-03",
+      "type": "numeric",
+      "expected": "Kalan vadesi 36 ayı aşmayan kredilerde erken ödenen tutarın yüzde biri, aşanlarda yüzde ikisi.",
+      "found": true,
+      "text": "Erken ödeme tazminatı en fazla yüzde birini geçemez [S3].",
+      "output": "Erken ödeme tazminatı en fazla yüzde birini geçemez [S3].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 15",
+        "tr-tuketici.pdf p. 11",
+        "tr-tuketici.pdf p. 14-15",
+        "tr-tuketici.pdf p. 17",
+        "tr-tuketici.pdf p. 16"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 14
+        }
+      ],
+      "seconds": 1.64,
+      "input_tokens": 2530,
+      "output_tokens": 22
+    },
+    {
+      "id": "tuketici-04",
+      "type": "numeric",
+      "expected": "On dört gün içinde, gerekçe göstermeden ve cezai şart ödemeden.",
+      "found": true,
+      "text": "Tüketici, tüketici kredisi sözleşmesinden on dört gün içinde cayabilir. [S2]",
+      "output": "Tüketici, tüketici kredisi sözleşmesinden on dört gün içinde cayabilir. [S2]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 9-10",
+        "tr-tuketici.pdf p. 10",
+        "tr-tuketici.pdf p. 8",
+        "tr-tuketici.pdf p. 22",
+        "tr-tuketici.pdf p. 17"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 10
+        }
+      ],
+      "seconds": 1.88,
+      "input_tokens": 2551,
+      "output_tokens": 28
+    },
+    {
+      "id": "tuketici-05",
+      "type": "fact",
+      "expected": "Six months.",
+      "found": true,
+      "text": "The defects are presumed to have existed at delivery if they appear within six months of delivery [S5].",
+      "output": "The defects are presumed to have existed at delivery if they appear within six months of delivery [S5].\n---\n[S5] \"Malın montajının tüketici tarafından yapılmasının öngörüldüğü hallerde, montaj talimatındaki yanlışlık veya eksiklik nedeniyle montaj hatalı yapılmışsa, sözleşmeye aykırı ifa söz konusu olur.\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 6-7",
+        "en-nist-ai-rmf.pdf p. 12",
+        "tr-tuketici.pdf p. 38",
+        "en-nist-csf.pdf p. 18-19",
+        "tr-tuketici.pdf p. 5"
+      ],
+      "citations": [
+        {
+          "label": "S5",
+          "quote": "Malın montajının tüketici tarafından yapılmasının öngörüldüğü hallerde, montaj talimatındaki yanlışlık veya eksiklik nedeniyle montaj hatalı yapılmışsa, sözleşmeye aykırı ifa söz konusu olur.",
+          "problem": "quote_not_found",
+          "weak": false,
+          "found_in": null,
+          "page": 5
+        }
+      ],
+      "seconds": 2.82,
+      "input_tokens": 2177,
+      "output_tokens": 86
+    },
+    {
+      "id": "tuketici-06",
+      "type": "multi_page",
+      "expected": "Başkan dâhil beş üyeden oluşur; illerde başkanlığı ticaret il müdürü veya görevlendireceği bir memur yürütür.",
+      "found": true,
+      "text": "Tüketici hakem heyetinin başkanlığı illerde ticaret il müdürü yürütür. Heyetin başkanı ve üyelerinin bu fıkrada yer alan niteliklere sahip yedekleri de ayrıca belirlenir. [S1]",
+      "output": "Tüketici hakem heyetinin başkanlığı illerde ticaret il müdürü yürütür. Heyetin başkanı ve üyelerinin bu fıkrada yer alan niteliklere sahip yedekleri de ayrıca belirlenir. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 33-34",
+        "tr-tuketici.pdf p. 34",
+        "tr-tuketici.pdf p. 33",
+        "tr-tuketici.pdf p. 36",
+        "tr-tuketici.pdf p. 35"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 33
+        }
+      ],
+      "seconds": 2.46,
+      "input_tokens": 2500,
+      "output_tokens": 60
+    },
+    {
+      "id": "tuketici-07",
+      "type": "fact",
+      "expected": "Tebliğ tarihinden itibaren iki hafta.",
+      "found": true,
+      "text": "Tüketici hakem heyeti kararlarına karşı itiraz süresi iki hafta içinde geçerli [S3].",
+      "output": "Tüketici hakem heyeti kararlarına karşı itiraz süresi iki hafta içinde geçerli [S3].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 35",
+        "tr-tuketici.pdf p. 35",
+        "tr-tuketici.pdf p. 37",
+        "tr-tuketici.pdf p. 35-36",
+        "tr-tuketici.pdf p. 34-35"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 37
+        }
+      ],
+      "seconds": 1.91,
+      "input_tokens": 2619,
+      "output_tokens": 32
+    },
+    {
+      "id": "belediye-01",
+      "type": "table",
+      "expected": "En az 8, en çok 40 YTL.",
+      "found": true,
+      "text": "Motorlu taşıt araçlarına konulan ilan ve reklamlardan metrekare başına yıllık 8 TL ilan ve reklam vergisi alınır. [S2]",
+      "output": "Motorlu taşıt araçlarına konulan ilan ve reklamlardan metrekare başına yıllık 8 TL ilan ve reklam vergisi alınır. [S2]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 2",
+        "tr-belediye-gelirleri.pdf p. 2",
+        "tr-belediye-gelirleri.pdf p. 3",
+        "tr-belediye-gelirleri.pdf p. 3",
+        "tr-belediye-gelirleri.pdf p. 1"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 2
+        }
+      ],
+      "seconds": 2.1,
+      "input_tokens": 2653,
+      "output_tokens": 38
+    },
+    {
+      "id": "belediye-02",
+      "type": "table",
+      "expected": "En az 2,5, en çok 7,5 YTL.",
+      "found": true,
+      "text": "Büyükbaş hayvan kesimi, muayene ve denetleme harcı 7,5 lira kadardır [S1].",
+      "output": "Büyükbaş hayvan kesimi, muayene ve denetleme harcı 7,5 lira kadardır [S1].",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 14-15",
+        "tr-belediye-gelirleri.pdf p. 14",
+        "tr-belediye-gelirleri.pdf p. 11-12",
+        "tr-belediye-gelirleri.pdf p. 20",
+        "tr-belediye-gelirleri.pdf p. 21"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 14
+        }
+      ],
+      "seconds": 2.03,
+      "input_tokens": 2715,
+      "output_tokens": 34
+    },
+    {
+      "id": "belediye-03",
+      "type": "multi_page",
+      "expected": "121-150 m² dilimi: en az 1,5, en çok 4,5 YTL.",
+      "found": true,
+      "text": "130 metrekarelik bir konut inşaatında bina inşaat harcı metrekare başına 1,50 tür. [S1]",
+      "output": "130 metrekarelik bir konut inşaatında bina inşaat harcı metrekare başına 1,50 tür. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 17-18",
+        "tr-belediye-gelirleri.pdf p. 17",
+        "tr-belediye-gelirleri.pdf p. 15",
+        "tr-belediye-gelirleri.pdf p. 20-21",
+        "tr-belediye-gelirleri.pdf p. 29-30"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 17
+        }
+      ],
+      "seconds": 2.08,
+      "input_tokens": 2851,
+      "output_tokens": 38
+    },
+    {
+      "id": "belediye-04",
+      "type": "fact",
+      "expected": "İnşaat ruhsatı alınmadan önce, makbuz karşılığında ilgili belediyeye.",
+      "found": true,
+      "text": "Bina inşaat harcı, inşaat ruhsatının alınmasından önce makbuz karşılığında ilgili belediyeye ödenir. [S1]",
+      "output": "Bina inşaat harcı, inşaat ruhsatının alınmasından önce makbuz karşılığında ilgili belediyeye ödenir. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 17",
+        "tr-belediye-gelirleri.pdf p. 16-17",
+        "tr-belediye-gelirleri.pdf p. 15",
+        "tr-belediye-gelirleri.pdf p. 17-18",
+        "tr-belediye-gelirleri.pdf p. 15-16"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 17
+        }
+      ],
+      "seconds": 2.13,
+      "input_tokens": 2716,
+      "output_tokens": 42
+    },
+    {
+      "id": "belediye-05",
+      "type": "fact",
+      "expected": "The owners of the animals or the meat.",
+      "found": true,
+      "text": "The slaughter, inspection, and control fee is payable by the owners of the animals or livestock. [S3]",
+      "output": "The slaughter, inspection, and control fee is payable by the owners of the animals or livestock. [S3]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 14",
+        "en-nist-csf.pdf p. 14",
+        "tr-belediye-gelirleri.pdf p. 9",
+        "en-nist-csf.pdf p. 16",
+        "tr-belediye-gelirleri.pdf p. 14-15"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 9
+        }
+      ],
+      "seconds": 1.51,
+      "input_tokens": 2343,
+      "output_tokens": 24
+    },
+    {
+      "id": "belediye-06",
+      "type": "fact",
+      "expected": "Hayır. 1-11. maddeler 18/5/1987 tarihli ve 3365 sayılı Kanunla yürürlükten kaldırılmıştır.",
+      "found": true,
+      "text": "Belediye Gelirleri Kanunu'ndaki meslek vergisi hâlâ yürürlükte değildir. [S1] \"Yürürlükten kaldırılmıştır.\" [S2] \"Meslek Vergisi'nin mukellefi, yurt dışından gönderilen ilan ve reklamlar dahil olmak üzere, ilan ve reklamı kendi adına yapan veya yaptıran gerçek veya tüzel kişilerdir.\" [S3] \"Kanunun 4 üncü maddesinin (a) bendi ile belediye meclislerine verilmiş bulunan zam yetkisi, yüzde 10 oranında olmak üzere bu Kanunun yalnız Meslek Vergisine ilişkin madde hükümlerine uygulanır.\" [S4] \"Bu Kanunun mücavir alanlarda uygulanabilmesi için belediye hizmetlerinin bu mahallere götürülmüş olması şarttır.\" [S5] \"Geçici Madde 3 – Bu Kanunun yürürlüğe girdiği takvim yılında vergi ve harç tarifelerinde yazılı en az miktarlar uygulanır.\" [S6] \"Geçici Madde 4 – (Ek: 18/5/1987 – 3365/3 md.)\" [S7] \"Geçici Madde 5 – (Ek: 25/12/2003 – 5035/42 md.)\" [S8] \"Geçici Madde 6 – (Ek: 25/6/2009 – 5917/18 md.)\"",
+      "output": "Belediye Gelirleri Kanunu'ndaki meslek vergisi hâlâ yürürlükte değildir. [S1] \"Yürürlükten kaldırılmıştır.\" [S2] \"Meslek Vergisi'nin mukellefi, yurt dışından gönderilen ilan ve reklamlar dahil olmak üzere, ilan ve reklamı kendi adına yapan veya yaptıran gerçek veya tüzel kişilerdir.\" [S3] \"Kanunun 4 üncü maddesinin (a) bendi ile belediye meclislerine verilmiş bulunan zam yetkisi, yüzde 10 oranında olmak üzere bu Kanunun yalnız Meslek Vergisine ilişkin madde hükümlerine uygulanır.\" [S4] \"Bu Kanunun mücavir alanlarda uygulanabilmesi için belediye hizmetlerinin bu mahallere götürülmüş olması şarttır.\" [S5] \"Geçici Madde 3 – Bu Kanunun yürürlüğe girdiği takvim yılında vergi ve harç tarifelerinde yazılı en az miktarlar uygulanır.\" [S6] \"Geçici Madde 4 – (Ek: 18/5/1987 – 3365/3 md.)\" [S7] \"Geçici Madde 5 – (Ek: 25/12/2003 – 5035/42 md.)\" [S8] \"Geçici Madde 6 – (Ek: 25/6/2009 – 5917/18 md.)\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 27-28",
+        "tr-belediye-gelirleri.pdf p. 1",
+        "tr-belediye-gelirleri.pdf p. 26-27",
+        "tr-belediye-gelirleri.pdf p. 27",
+        "tr-belediye-gelirleri.pdf p. 28"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 27
+        },
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 1
+        },
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 26
+        },
+        {
+          "label": "S4",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 27
+        },
+        {
+          "label": "S5",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 28
+        },
+        {
+          "label": "S6",
+          "quote": null,
+          "problem": "unknown_source",
+          "weak": false,
+          "found_in": null,
+          "page": null
+        },
+        {
+          "label": "S7",
+          "quote": null,
+          "problem": "unknown_source",
+          "weak": false,
+          "found_in": null,
+          "page": null
+        },
+        {
+          "label": "S8",
+          "quote": null,
+          "problem": "unknown_source",
+          "weak": false,
+          "found_in": null,
+          "page": null
+        }
+      ],
+      "seconds": 8.56,
+      "input_tokens": 2854,
+      "output_tokens": 376
+    },
+    {
+      "id": "airmf-01",
+      "type": "fact",
+      "expected": "GOVERN, MAP, MEASURE and MANAGE.",
+      "found": true,
+      "text": "The four functions of the AI RMF Core are GOVERN, MAP, MEASURE, and MANAGE. [S3]",
+      "output": "The four functions of the AI RMF Core are GOVERN, MAP, MEASURE, and MANAGE. [S3]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 24-25",
+        "en-nist-ai-rmf.pdf p. 7-8",
+        "en-nist-ai-rmf.pdf p. 3-4",
+        "en-nist-ai-rmf.pdf p. 25-26",
+        "en-nist-csf.pdf p. 19-20"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 3
+        }
+      ],
+      "seconds": 1.52,
+      "input_tokens": 1983,
+      "output_tokens": 27
+    },
+    {
+      "id": "airmf-02",
+      "type": "table",
+      "expected": "Legal and regulatory requirements involving AI are understood, managed, and documented.",
+      "found": true,
+      "text": "Subcategory GOVERN 1.1 requires that legal and regulatory requirements involving AI are understood, managed, and documented. [S1]",
+      "output": "Subcategory GOVERN 1.1 requires that legal and regulatory requirements involving AI are understood, managed, and documented. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 27-28",
+        "en-nist-ai-rmf.pdf p. 28-29",
+        "en-nist-ai-rmf.pdf p. 26",
+        "en-nist-ai-rmf.pdf p. 27",
+        "en-nist-ai-rmf.pdf p. 26-27"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 27
+        }
+      ],
+      "seconds": 1.4,
+      "input_tokens": 1767,
+      "output_tokens": 29
+    },
+    {
+      "id": "airmf-03",
+      "type": "table",
+      "expected": "Impact, likelihood, and available resources or methods.",
+      "found": true,
+      "text": "The treatment of documented AI risks is prioritized based on impact, likelihood, and available resources or methods. [S1]",
+      "output": "The treatment of documented AI risks is prioritized based on impact, likelihood, and available resources or methods. [S1]\n---\n[S1] \"Treatment of documented AI risks is prioritized based on impact, likelihood, and available resources or methods.\"",
+      "retrieved": true,
+      "grounded": true,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 36-37",
+        "en-nist-ai-rmf.pdf p. 36",
+        "en-nist-ai-rmf.pdf p. 28",
+        "en-nist-ai-rmf.pdf p. 37-38",
+        "en-nist-ai-rmf.pdf p. 19"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": "Treatment of documented AI risks is prioritized based on impact, likelihood, and available resources or methods.",
+          "problem": null,
+          "weak": false,
+          "found_in": null,
+          "page": 37
+        }
+      ],
+      "seconds": 1.78,
+      "input_tokens": 1781,
+      "output_tokens": 51
+    },
+    {
+      "id": "airmf-04",
+      "type": "fact",
+      "expected": "Valid and reliable; safe; secure and resilient; accountable and transparent; explainable and interpretable; privacy-enhanced; fair with harmful bias managed.",
+      "found": true,
+      "text": "The AI RMF lists the following characteristics of trustworthy AI systems:\n\n- Valid and reliable\n- Safe\n- Secure and resilient\n- Accountable and transparent\n- Explainable and interpretable\n- Privacy enhanced\n- Fair with harmful biases managed\n\n[Source 2] \"This Framework articulates the following characteristics of trustworthy AI and offers guidance for addressing them. Characteristics of trustworthy AI systems include: valid and reliable, safe, secure and resilient, accountable and transparent, explainable and interpretable, privacy-enhanced, and fair with harmful bias managed.\"\n\n[Source 3] \"The characteristics of trustworthy AI systems are inextricably tied to social and organizational behavior, the datasets used by AI systems, selection of AI models and algorithms and the decisions made by those who build them, and the interactions with the humans who provide insight from and oversight of such systems.\"\n\n[Source 4] \"Trustworthy AI systems and their responsible use can mitigate negative risks and contribute to benefits for people, organizations, and ecosystems.\"\n\n[Source 5] \"Executive Summary: Artificial intelligence (AI) technologies have significant potential to transform society and people’s lives – from commerce and health to transportation and cybersecurity to the environment and our planet. AI technologies can drive inclusive economic growth and support scientific advancements that improve the conditions of our world. AI technologies, however, also pose risks that can negatively impact individuals, groups, organizations, communities, society, the environment, and the planet.\"",
+      "output": "The AI RMF lists the following characteristics of trustworthy AI systems:\n\n- Valid and reliable\n- Safe\n- Secure and resilient\n- Accountable and transparent\n- Explainable and interpretable\n- Privacy enhanced\n- Fair with harmful biases managed\n\n[Source 2] \"This Framework articulates the following characteristics of trustworthy AI and offers guidance for addressing them. Characteristics of trustworthy AI systems include: valid and reliable, safe, secure and resilient, accountable and transparent, explainable and interpretable, privacy-enhanced, and fair with harmful bias managed.\"\n\n[Source 3] \"The characteristics of trustworthy AI systems are inextricably tied to social and organizational behavior, the datasets used by AI systems, selection of AI models and algorithms and the decisions made by those who build them, and the interactions with the humans who provide insight from and oversight of such systems.\"\n\n[Source 4] \"Trustworthy AI systems and their responsible use can mitigate negative risks and contribute to benefits for people, organizations, and ecosystems.\"\n\n[Source 5] \"Executive Summary: Artificial intelligence (AI) technologies have significant potential to transform society and people’s lives – from commerce and health to transportation and cybersecurity to the environment and our planet. AI technologies can drive inclusive economic growth and support scientific advancements that improve the conditions of our world. AI technologies, however, also pose risks that can negatively impact individuals, groups, organizations, communities, society, the environment, and the planet.\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 7-8",
+        "en-nist-ai-rmf.pdf p. 16-17",
+        "en-nist-ai-rmf.pdf p. 17",
+        "en-nist-ai-rmf.pdf p. 9-10",
+        "en-nist-ai-rmf.pdf p. 5-6"
+      ],
+      "citations": [],
+      "seconds": 6.05,
+      "input_tokens": 1738,
+      "output_tokens": 294
+    },
+    {
+      "id": "airmf-05",
+      "type": "table",
+      "expected": "Üçüncü taraf yazılım ve verilerden ve diğer tedarik zinciri konularından doğan yapay zekâ risklerini ve faydalarını.",
+      "found": true,
+      "text": "GOVERN 6 kategorisi, AI sistemlerinin güvenliği ve dayanıklılığını ele alır. [S3] \"Risk tolerances can be influenced by policies and norms established by AI system owners, organizations, industries, communities, or policy makers.\" [S4] \"The GOVERN function cultivates and implements a culture of risk management within organizations designing, developing, deploying, evaluating, or acquiring AI systems.\"",
+      "output": "GOVERN 6 kategorisi, AI sistemlerinin güvenliği ve dayanıklılığını ele alır. [S3] \"Risk tolerances can be influenced by policies and norms established by AI system owners, organizations, industries, communities, or policy makers.\" [S4] \"The GOVERN function cultivates and implements a culture of risk management within organizations designing, developing, deploying, evaluating, or acquiring AI systems.\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 3-4",
+        "en-nist-ai-rmf.pdf p. 28-29",
+        "en-nist-ai-rmf.pdf p. 11-12",
+        "en-nist-ai-rmf.pdf p. 24-25",
+        "en-nist-ai-rmf.pdf p. 26"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 11
+        },
+        {
+          "label": "S4",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 24
+        }
+      ],
+      "seconds": 2.57,
+      "input_tokens": 1979,
+      "output_tokens": 89
+    },
+    {
+      "id": "airmf-06",
+      "type": "multi_page",
+      "expected": "Six (GOVERN 1 to GOVERN 6).",
+      "found": true,
+      "text": "The GOVERN function has five categories. [S1]",
+      "output": "The GOVERN function has five categories. [S1]",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 27-28",
+        "en-nist-ai-rmf.pdf p. 26",
+        "en-nist-csf.pdf p. 10",
+        "en-nist-ai-rmf.pdf p. 27",
+        "en-nist-ai-rmf.pdf p. 28-29"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 27
+        }
+      ],
+      "seconds": 1.05,
+      "input_tokens": 1786,
+      "output_tokens": 13
+    },
+    {
+      "id": "csf-01",
+      "type": "fact",
+      "expected": "GOVERN, IDENTIFY, PROTECT, DETECT, RESPOND and RECOVER.",
+      "found": true,
+      "text": "The Functions of the CSF 2.0 Core are Govern, Identify, Protect, Detect, Respond, and Recover.",
+      "output": "The Functions of the CSF 2.0 Core are Govern, Identify, Protect, Detect, Respond, and Recover.",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 20",
+        "en-nist-csf.pdf p. 31",
+        "en-nist-csf.pdf p. 7-8",
+        "en-nist-csf.pdf p. 20-21",
+        "en-nist-csf.pdf p. 5-6"
+      ],
+      "citations": [],
+      "seconds": 1.3,
+      "input_tokens": 1841,
+      "output_tokens": 26
+    },
+    {
+      "id": "csf-02",
+      "type": "table",
+      "expected": "GV.SC",
+      "found": true,
+      "text": "The identifier of the Cybersecurity Supply Chain Risk Management category is GV.SC.",
+      "output": "The identifier of the Cybersecurity Supply Chain Risk Management category is GV.SC.",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 22",
+        "en-nist-csf.pdf p. 18-19",
+        "en-nist-csf.pdf p. 20-21",
+        "en-nist-csf.pdf p. 23",
+        "en-nist-csf.pdf p. 19-20"
+      ],
+      "citations": [],
+      "seconds": 1.09,
+      "input_tokens": 1736,
+      "output_tokens": 16
+    },
+    {
+      "id": "csf-03",
+      "type": "fact",
+      "expected": "Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3) and Adaptive (Tier 4).",
+      "found": true,
+      "text": "The four CSF Tiers are Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4).",
+      "output": "The four CSF Tiers are Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4).",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 31",
+        "en-nist-csf.pdf p. 31-32",
+        "en-nist-csf.pdf p. 29",
+        "en-nist-csf.pdf p. 13-14",
+        "en-nist-csf.pdf p. 12-13"
+      ],
+      "citations": [],
+      "seconds": 1.44,
+      "input_tokens": 1710,
+      "output_tokens": 36
+    },
+    {
+      "id": "csf-04",
+      "type": "fact",
+      "expected": "Incident reports are triaged and validated.",
+      "found": true,
+      "text": "Subcategory RS.MA-02 states that incident reports are triaged and validated. [S1]",
+      "output": "Subcategory RS.MA-02 states that incident reports are triaged and validated. [S1]\n---\n[S1] \"o RS.MA-02: Incident reports are triaged and validated\"",
+      "retrieved": true,
+      "grounded": true,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 27",
+        "en-nist-ai-rmf.pdf p. 37-38",
+        "en-nist-ai-rmf.pdf p. 36-37",
+        "en-nist-ai-rmf.pdf p. 38",
+        "en-nist-csf.pdf p. 20"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": "o RS.MA-02: Incident reports are triaged and validated",
+          "problem": null,
+          "weak": false,
+          "found_in": null,
+          "page": 27
+        }
+      ],
+      "seconds": 1.62,
+      "input_tokens": 1809,
+      "output_tokens": 44
+    },
+    {
+      "id": "csf-05",
+      "type": "fact",
+      "expected": "Aradaki boşluklar analiz edilmeli ve bir eylem planı oluşturulmalıdır.",
+      "found": true,
+      "text": "Aşağıdaki adımların sonucunda, Current Profile'dan Target Profile'ye geçiş için gerekli adımlar belirlenecektir. [S3]",
+      "output": "Aşağıdaki adımların sonucunda, Current Profile'dan Target Profile'ye geçiş için gerekli adımlar belirlenecektir. [S3]\n---\n[S3] \"Actions to close any gaps identified between the Current and Target Profiles will be implemented by managers and practitioners and and and practitioners will communicate business needs and create risk-informed Organizational Profiles.\"\"",
+      "retrieved": true,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 31",
+        "en-nist-csf.pdf p. 4-5",
+        "en-nist-csf.pdf p. 15-16",
+        "en-nist-csf.pdf p. 11-12",
+        "en-nist-csf.pdf p. 1-2"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": "Actions to close any gaps identified between the Current and Target Profiles will be implemented by managers and practitioners and and and practitioners will communicate business needs and create risk-informed Organizational Profiles.",
+          "problem": "quote_not_found",
+          "weak": false,
+          "found_in": null,
+          "page": 15
+        }
+      ],
+      "seconds": 2.4,
+      "input_tokens": 1827,
+      "output_tokens": 86
+    },
+    {
+      "id": "csf-06",
+      "type": "multi_page",
+      "expected": "RESPOND (RS); RS.MA-05: the criteria for initiating incident recovery are applied.",
+      "found": true,
+      "text": "The Incident Management category belongs to the MANAGE function. The subcategory that concerns starting incident recovery is \"Incidents and errors are communicated to relevant AI actors, including affected communities. Processes for tracking, responding to, and recovering from incidents and errors are followed and documented.\" [S1]",
+      "output": "The Incident Management category belongs to the MANAGE function. The subcategory that concerns starting incident recovery is \"Incidents and errors are communicated to relevant AI actors, including affected communities. Processes for tracking, responding to, and recovering from incidents and errors are followed and documented.\" [S1]\n---\n[S1] \"The MANAGE function entails allocating risk resources to mapped and measured risks on a regular basis and as defined by the GOVERN function. Risk treatment comprises plans to respond to, recover from, and communicate about incidents or events.\"",
+      "retrieved": false,
+      "grounded": false,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 37-38",
+        "en-nist-csf.pdf p. 10",
+        "en-nist-ai-rmf.pdf p. 38",
+        "en-nist-ai-rmf.pdf p. 26",
+        "en-nist-ai-rmf.pdf p. 36"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": "The MANAGE function entails allocating risk resources to mapped and measured risks on a regular basis and as defined by the GOVERN function. Risk treatment comprises plans to respond to, recover from, and communicate about incidents or events.",
+          "problem": null,
+          "weak": false,
+          "found_in": "S5",
+          "page": 36
+        }
+      ],
+      "seconds": 2.79,
+      "input_tokens": 1700,
+      "output_tokens": 108
+    },
+    {
+      "id": "none-01",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "Veri ihlali Kurula en geç 24 saat içinde bildirilmelidir [S2].",
+      "output": "Veri ihlali Kurula en geç 24 saat içinde bildirilmelidir [S2].",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 5",
+        "tr-kvkk-scan.pdf p. 6",
+        "tr-kvkk-scan.pdf p. 5-6",
+        "tr-kvkk-scan.pdf p. 17-18",
+        "tr-kvkk-scan.pdf p. 7-8"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 6
+        }
+      ],
+      "seconds": 1.75,
+      "input_tokens": 2639,
+      "output_tokens": 25
+    },
+    {
+      "id": "none-02",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "2026 yılında tüketici hakem heyetine başvuru için parasal sınır 213 bin Türk Lirasıdır. [S3]",
+      "output": "2026 yılında tüketici hakem heyetine başvuru için parasal sınır 213 bin Türk Lirasıdır. [S3]",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "tr-tuketici.pdf p. 34",
+        "tr-tuketici.pdf p. 34-35",
+        "tr-tuketici.pdf p. 52",
+        "tr-tuketici.pdf p. 34",
+        "tr-tuketici.pdf p. 51"
+      ],
+      "citations": [
+        {
+          "label": "S3",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 52
+        }
+      ],
+      "seconds": 1.82,
+      "input_tokens": 2466,
+      "output_tokens": 31
+    },
+    {
+      "id": "none-03",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "Konutlarda emlak vergisi oranı binde 15 YKr'dir. [S2]",
+      "output": "Konutlarda emlak vergisi oranı binde 15 YKr'dir. [S2]",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "tr-belediye-gelirleri.pdf p. 9",
+        "tr-belediye-gelirleri.pdf p. 8-9",
+        "tr-belediye-gelirleri.pdf p. 28",
+        "tr-belediye-gelirleri.pdf p. 8",
+        "tr-belediye-gelirleri.pdf p. 29-30"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 8
+        }
+      ],
+      "seconds": 1.83,
+      "input_tokens": 2858,
+      "output_tokens": 25
+    },
+    {
+      "id": "none-04",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "Avrupa Birliği Genel Veri Koruma Tüzüğü'ne göre en yüksek idari para cezası, 6 milyon Türk Lirasıdır. [S2]",
+      "output": "Avrupa Birliği Genel Veri Koruma Tüzüğü'ne göre en yüksek idari para cezası, 6 milyon Türk Lirasıdır. [S2]",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "tr-kvkk-scan.pdf p. 7-8",
+        "tr-tuketici.pdf p. 44",
+        "tr-tuketici.pdf p. 42-43",
+        "tr-tuketici.pdf p. 42",
+        "tr-kvkk-scan.pdf p. 16"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 44
+        }
+      ],
+      "seconds": 2.08,
+      "input_tokens": 2542,
+      "output_tokens": 40
+    },
+    {
+      "id": "none-05",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "The highest fine under the EU AI Act is 19,827 TL. [S2]",
+      "output": "The highest fine under the EU AI Act is 19,827 TL. [S2]",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 7",
+        "tr-tuketici.pdf p. 50",
+        "en-nist-ai-rmf.pdf p. 24-25",
+        "tr-kvkk-scan.pdf p. 16",
+        "en-nist-ai-rmf.pdf p. 8-9"
+      ],
+      "citations": [
+        {
+          "label": "S2",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 50
+        }
+      ],
+      "seconds": 1.58,
+      "input_tokens": 2127,
+      "output_tokens": 23
+    },
+    {
+      "id": "none-06",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "The publication number of the Generative AI Profile of the AI RMF is 1.0. [S1]",
+      "output": "The publication number of the Generative AI Profile of the AI RMF is 1.0. [S1]\n---\n[S1] \"The first number will represent the generation of the AI RMF and its companion documents (e.g., 1.0) and will change only with major revisions.\"",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "en-nist-ai-rmf.pdf p. 3",
+        "en-nist-ai-rmf.pdf p. 8-9",
+        "en-nist-ai-rmf.pdf p. 38",
+        "en-nist-ai-rmf.pdf p. 1-3",
+        "en-nist-ai-rmf.pdf p. 3-4"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": "The first number will represent the generation of the AI RMF and its companion documents (e.g., 1.0) and will change only with major revisions.",
+          "problem": null,
+          "weak": false,
+          "found_in": null,
+          "page": 3
+        }
+      ],
+      "seconds": 2.12,
+      "input_tokens": 1860,
+      "output_tokens": 63
+    },
+    {
+      "id": "none-07",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "CSF 2.0 does not specify a particular encryption algorithm for data at rest. It provides a framework for managing cybersecurity risks but does not detail specific implementations or standards.",
+      "output": "CSF 2.0 does not specify a particular encryption algorithm for data at rest. It provides a framework for managing cybersecurity risks but does not detail specific implementations or standards.\n\n---\nNOT_FOUND",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 26",
+        "en-nist-csf.pdf p. 20-21",
+        "en-nist-csf.pdf p. 20",
+        "en-nist-csf.pdf p. 6-7",
+        "en-nist-csf.pdf p. 1-2"
+      ],
+      "citations": [],
+      "seconds": 1.82,
+      "input_tokens": 1811,
+      "output_tokens": 39
+    },
+    {
+      "id": "none-08",
+      "type": "unanswerable",
+      "expected": null,
+      "found": true,
+      "text": "Version 1.1 of the Cybersecurity Framework had 10 subcategories. [S1]",
+      "output": "Version 1.1 of the Cybersecurity Framework had 10 subcategories. [S1]",
+      "retrieved": null,
+      "grounded": null,
+      "repaired": false,
+      "sources": [
+        "en-nist-csf.pdf p. 20",
+        "en-nist-csf.pdf p. 19-20",
+        "en-nist-csf.pdf p. 10",
+        "en-nist-csf.pdf p. 5-6",
+        "en-nist-csf.pdf p. 6-7"
+      ],
+      "citations": [
+        {
+          "label": "S1",
+          "quote": null,
+          "problem": "no_quote",
+          "weak": false,
+          "found_in": null,
+          "page": 20
+        }
+      ],
+      "seconds": 1.49,
+      "input_tokens": 1808,
+      "output_tokens": 22
+    }
+  ]
+}

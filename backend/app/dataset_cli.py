@@ -208,6 +208,40 @@ def _wait_until_searchable(
         time.sleep(3)
 
 
+def _results_folder(directory: Path) -> Path:
+    return directory.resolve().parents[1] / "experiments" / "results"
+
+
+def _prepare(
+    session: Session, dataset: Dataset, cache: Path, owner: str, timeout_minutes: int
+) -> tuple[UUID, dict[str, UUID]]:
+    """The evaluation workspace with every document of the dataset searchable."""
+    # Here, not at the top: the queue client reads the settings as soon as it is imported, and
+    # importing app.cli must work without them (the e2e tests take DEV_PASSWORD from it).
+    from app.workers.dispatch import dispatch_job
+
+    user = UserRepository(session).find_by_email(owner)
+    if user is None:
+        _stop(f"There is no account {owner}.")
+    service = DocumentService(
+        session=session,
+        storage=get_storage(),
+        dispatch=dispatch_job,
+        max_upload_bytes=get_settings().max_upload_bytes,
+    )
+    workspace_id = _evaluation_workspace(session, user, dataset)
+    documents = _upload_all(service, workspace_id, dataset, cache)
+    _wait_until_searchable(
+        session,
+        service,
+        owner=user,
+        workspace_id=workspace_id,
+        documents=documents,
+        timeout_minutes=timeout_minutes,
+    )
+    return workspace_id, documents
+
+
 def _inference_health() -> dict[str, Any]:
     try:
         health: dict[str, Any] = httpx2.get(
@@ -237,34 +271,12 @@ def dataset_evaluate(
     git_sha: Annotated[str, typer.Option(envvar="GIT_SHA", help="Commit of the code.")] = "",
 ) -> None:
     """Process the documents and measure every search setting with the dataset's questions."""
-    # Here, not at the top: the queue client reads the settings as soon as it is imported, and
-    # importing app.cli must work without them (the e2e tests take DEV_PASSWORD from it).
-    from app.workers.dispatch import dispatch_job
-
     dataset, cache = _open_dataset(directory)
     _download_all(dataset, cache)
     settings = get_settings()
-    out = out or directory.resolve().parents[1] / "experiments" / "results"
+    out = out or _results_folder(directory)
     with get_session_factory()() as session:
-        user = UserRepository(session).find_by_email(owner)
-        if user is None:
-            _stop(f"There is no account {owner}.")
-        documents_service = DocumentService(
-            session=session,
-            storage=get_storage(),
-            dispatch=dispatch_job,
-            max_upload_bytes=settings.max_upload_bytes,
-        )
-        workspace_id = _evaluation_workspace(session, user, dataset)
-        documents = _upload_all(documents_service, workspace_id, dataset, cache)
-        _wait_until_searchable(
-            session,
-            documents_service,
-            owner=user,
-            workspace_id=workspace_id,
-            documents=documents,
-            timeout_minutes=timeout_minutes,
-        )
+        workspace_id, documents = _prepare(session, dataset, cache, owner, timeout_minutes)
         typer.echo("All documents are processed. Searching…")
         client = InferenceClient(url=settings.inference_url)
         reranker = (
@@ -323,3 +335,182 @@ def dataset_evaluate(
     typer.echo("")
     typer.echo(table)
     typer.echo(f"Written to {out / name}.md and .json")
+
+
+ANSWERS_TABLE = "answers.md"
+
+
+@datasets.command("answer")
+def dataset_answer(
+    directory: DatasetDir,
+    owner: Annotated[
+        str, typer.Option(help="Email of the account that gets the evaluation workspace.")
+    ],
+    model: Annotated[str, typer.Option(help="Id from DOCGAUGE_LLM_MODELS.")],
+    prompt: Annotated[str, typer.Option(help="Prompt version, for example answer-v2.")] = "",
+    sources: Annotated[int, typer.Option(min=1, max=20, help="Sources given to the model.")] = 5,
+    rerank: Annotated[bool, typer.Option(help="Rerank the search results.")] = True,
+    repair: Annotated[
+        bool, typer.Option(help="Ask once more when a quote is not found in its source.")
+    ] = False,
+    pages: Annotated[
+        bool, typer.Option(help="Also give the model images of the pages (multimodal mode).")
+    ] = False,
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Only the first questions, to try a setting.")
+    ] = None,
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Folder for the report. Default: experiments/results of the repository."),
+    ] = None,
+    timeout_minutes: Annotated[int, typer.Option(min=1)] = 60,
+    git_sha: Annotated[str, typer.Option(envvar="GIT_SHA", help="Commit of the code.")] = "",
+) -> None:
+    """Answer every question with one model and prompt, and measure search and answers apart."""
+    import asyncio
+
+    from app.db.repositories.documents import DocumentRepository
+    from app.modules.answering.pages import PageImages
+    from app.modules.answering.prompts import CURRENT, load_prompt
+    from app.modules.answering.service import PAGES_PROMPT, AnswerService
+    from app.modules.evaluation import answers
+    from app.modules.providers.llm.config import MissingApiKeyError, build_provider
+
+    dataset, cache = _open_dataset(directory)
+    _download_all(dataset, cache)
+    settings = get_settings()
+    config = next((c for c in settings.llm_models if c.id == model), None)
+    if config is None:
+        _stop(f"No model {model!r}. Set DOCGAUGE_LLM_MODELS, see .env.example.")
+    try:
+        provider = build_provider(config)
+        chosen_prompt = load_prompt(prompt or (PAGES_PROMPT if pages else CURRENT))
+    except (MissingApiKeyError, FileNotFoundError) as exc:
+        _stop(str(exc))
+    if not asyncio.run(provider.health_check()):
+        _stop(f"{config.label} does not answer. Is the model server running and the model there?")
+    if pages and not config.vision:
+        _stop(f'{config.label} cannot read images; set "vision": true only if it can.')
+    if rerank and not settings.reranker_model:
+        _stop("No reranker is set up; use --no-rerank.")
+    out = out or _results_folder(directory)
+    run_settings = answers.Settings(
+        model_id=config.id,
+        model_label=config.label,
+        prompt=chosen_prompt.version,
+        sources=sources,
+        rerank=rerank,
+        repair=repair,
+    )
+
+    with get_session_factory()() as session:
+        workspace_id, documents = _prepare(session, dataset, cache, owner, timeout_minutes)
+        client = InferenceClient(url=settings.inference_url)
+        repository = DocumentRepository(session)
+        service = AnswerService(
+            retrieval=RetrievalService(
+                session=session,
+                embedder=InferenceEmbedder(client, model=settings.embedding_model),
+                reranker=(
+                    InferenceReranker(client, model=settings.reranker_model) if rerank else None
+                ),
+                config_hash=config_hash(),
+            ),
+            documents=repository,
+            provider=provider,
+            model=config,
+            prompt=chosen_prompt,
+            pages=PageImages(storage=get_storage(), documents=repository) if pages else None,
+            sources=sources,
+            rerank=rerank,
+        )
+
+        def progress(number: int, total: int, result: answers.AnswerResult) -> None:
+            state = "answered" if result.answer.found else "not found"
+            typer.echo(f"{number}/{total} {result.question.id}: {state}, {result.seconds:.1f} s")
+
+        typer.echo(f"Answering with {config.label}, prompt {chosen_prompt.version}…")
+        results = answers.run(
+            service,
+            workspace_id=workspace_id,
+            dataset=dataset,
+            documents=documents,
+            repair=repair,
+            limit=limit,
+            on_question=progress,
+        )
+
+    scorer = answers.Scorer(documents)
+    created = datetime.now(UTC)
+    name = (
+        f"{dataset.name}-v{dataset.version}-answers-{config.id}-{chosen_prompt.version}"
+        f"-s{sources}{'' if rerank else '-norerank'}{'-repair' if repair else ''}"
+        f"{'-pages' if pages else ''}"
+        f"-{created:%Y%m%d-%H%M%S}"
+    )
+    header = (
+        f"# {dataset.name} v{dataset.version}: answers\n\n"
+        f"- Date: {created:%Y-%m-%d %H:%M} UTC, commit {git_sha or 'unknown'}\n"
+        f"- Model: {config.label} (`{config.model}`), prompt `{chosen_prompt.version}`\n"
+        f"- Questions: {len(results)}"
+        f"{f' (the first {limit})' if limit else ''}\n\n"
+    )
+    details = {
+        "dataset": {
+            "name": dataset.name,
+            "version": dataset.version,
+            "questions_sha256": hashlib.sha256(
+                (directory / QUESTIONS_FILE).read_bytes()
+            ).hexdigest(),
+        },
+        "created_at": created.isoformat(timespec="seconds"),
+        "git_sha": git_sha or None,
+        "config_hash": config_hash(),
+        "settings": run_settings.__dict__,
+        "model": {"model": config.model, "context_tokens": config.context_tokens},
+        "prompt_sha256": chosen_prompt.sha256,
+        "embedding_model": settings.embedding_model,
+        "reranker_model": settings.reranker_model if rerank else None,
+        "limit": limit,
+    } | answers.as_json(results, scorer)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.md").write_text(
+        header + answers.markdown(run_settings, results, scorer), encoding="utf-8", newline="\n"
+    )
+    (out / f"{name}.json").write_text(
+        json.dumps(details, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    row = answers.table_row(run_settings, answers.summarize(results, scorer))
+    if not limit:  # a partial run is not comparable with full ones
+        _add_row(out / ANSWERS_TABLE, dataset, row, name)
+    typer.echo("")
+    typer.echo(answers.TABLE_HEADER)
+    typer.echo(row)
+    typer.echo(f"Written to {out / name}.md and .json")
+
+
+def _add_row(table: Path, dataset: Dataset, row: str, report: str) -> None:
+    """One table with every full run, so that settings are compared on the same questions."""
+    if not table.exists():
+        table.write_text(
+            f"# {dataset.name} v{dataset.version}: answers of every setting\n\n"
+            f"{_answers_explanation()}\n"
+            f"{_header_with_report()}\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+    with table.open("a", encoding="utf-8", newline="\n") as file:
+        file.write(f"{row} [report]({report}.md) |\n")
+
+
+def _answers_explanation() -> str:
+    from app.modules.evaluation.answers import EXPLANATION
+
+    return EXPLANATION
+
+
+def _header_with_report() -> str:
+    from app.modules.evaluation.answers import TABLE_HEADER
+
+    first, second = TABLE_HEADER.split("\n")
+    return f"{first} Report |\n{second}---|"
