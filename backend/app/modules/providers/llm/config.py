@@ -24,8 +24,14 @@ class ModelConfig(BaseModel):
     api_key_env: str | None = Field(default=None, pattern=r"^[A-Z_][A-Z0-9_]*$")
     # For an openai_compatible model on another company's server. See is_hosted.
     hosted: bool = False
+    # Reads images: only such a model can be given the pages themselves (multimodal mode).
+    vision: bool = False
     temperature: float | None = Field(default=None, ge=0, le=2)
     max_output_tokens: int = Field(default=1024, gt=0)
+    # How many tokens the model reads and writes together. Ollama cuts a longer prompt from the
+    # start without an error, so the system prompt would be lost: sources are left out instead.
+    # Must match the server, for Ollama OLLAMA_CONTEXT_LENGTH (default 4096).
+    context_tokens: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def check_provider_settings(self) -> Self:
@@ -86,6 +92,12 @@ def build_provider(config: ModelConfig, environ: Mapping[str, str] = os.environ)
         return OpenAICompatibleProvider(
             base_url=config.base_url, model=config.model, api_key=api_key
         )
-    from app.modules.providers.llm.fake import FakeLLMProvider
+    from app.modules.providers.llm.fake import (
+        FakeLLMProvider,
+        cite_first_source,
+        last_user_text,
+    )
 
-    return FakeLLMProvider(model=config.model)
+    # "cite" answers from its sources, any other name repeats the question.
+    answer = cite_first_source if config.model == "cite" else last_user_text
+    return FakeLLMProvider(answer, model=config.model)

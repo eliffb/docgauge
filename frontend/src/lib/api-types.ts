@@ -359,6 +359,12 @@ export interface components {
             conversation_id?: string | null;
             /** Document Ids */
             document_ids?: string[] | null;
+            /**
+             * Mode
+             * @default text
+             * @enum {string}
+             */
+            mode: "text" | "pages";
         };
         /** CitationOut */
         CitationOut: {
@@ -368,6 +374,13 @@ export interface components {
             quote: string | null;
             /** Verified */
             verified: boolean;
+            /**
+             * Weak
+             * @default false
+             */
+            weak: boolean;
+            /** Found In */
+            found_in?: string | null;
             /** Problem */
             problem: ("unknown_source" | "no_quote" | "quote_too_short" | "quote_not_found") | null;
             /** Page */
@@ -748,6 +761,8 @@ export interface components {
             model: string;
             /** Hosted */
             hosted: boolean;
+            /** Vision */
+            vision: boolean;
         };
         /** Page */
         Page: {
@@ -877,6 +892,11 @@ export interface components {
             page_start: number;
             /** Page End */
             page_end: number;
+            /**
+             * Image Pages
+             * @default []
+             */
+            image_pages: number[];
         };
         /** TokenEvent */
         TokenEvent: {

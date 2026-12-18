@@ -23,6 +23,8 @@ class ModelSummary(BaseModel):
     model: str
     # Whether document text is sent to another company when this model answers.
     hosted: bool
+    # Whether it can be given images of the pages (multimodal mode).
+    vision: bool
 
 
 class ModelList(BaseModel):
@@ -53,6 +55,7 @@ def list_models(_: CurrentUser) -> ModelList:
                 provider=config.provider,
                 model=config.model,
                 hosted=config.is_hosted,
+                vision=config.vision,
             )
             for config in get_settings().llm_models
         ]

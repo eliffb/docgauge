@@ -29,6 +29,7 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.ModelNotFoundError: 404,
     errors.ModelUnavailableError: 503,
     errors.ConversationNotFoundError: 404,
+    errors.ModelCannotSeeError: 400,
 }
 
 

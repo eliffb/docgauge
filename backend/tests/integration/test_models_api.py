@@ -39,6 +39,7 @@ def test_the_configured_models_are_listed(client: TestClient, make_user: MakeUse
                 "provider": "fake",
                 "model": "fake-1",
                 "hosted": False,
+                "vision": False,
             },
             {
                 "id": "claude",
@@ -46,6 +47,7 @@ def test_the_configured_models_are_listed(client: TestClient, make_user: MakeUse
                 "provider": "anthropic",
                 "model": "claude-opus-5-5",
                 "hosted": True,
+                "vision": False,
             },
         ]
     }

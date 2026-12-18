@@ -3,7 +3,7 @@
   "info": {
     "title": "DocGauge API",
     "description": "Evidence-grounded document QA and model evaluation.",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/api/v1/health/live": {
@@ -1065,6 +1065,15 @@
               }
             ],
             "title": "Document Ids"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "text",
+              "pages"
+            ],
+            "title": "Mode",
+            "default": "text"
           }
         },
         "type": "object",
@@ -1094,6 +1103,22 @@
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "weak": {
+            "type": "boolean",
+            "title": "Weak",
+            "default": false
+          },
+          "found_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found In"
           },
           "problem": {
             "anyOf": [
@@ -2085,6 +2110,10 @@
           "hosted": {
             "type": "boolean",
             "title": "Hosted"
+          },
+          "vision": {
+            "type": "boolean",
+            "title": "Vision"
           }
         },
         "type": "object",
@@ -2093,7 +2122,8 @@
           "label",
           "provider",
           "model",
-          "hosted"
+          "hosted",
+          "vision"
         ],
         "title": "ModelSummary"
       },
@@ -2423,6 +2453,14 @@
           "page_end": {
             "type": "integer",
             "title": "Page End"
+          },
+          "image_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Image Pages",
+            "default": []
           }
         },
         "type": "object",

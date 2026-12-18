@@ -78,6 +78,11 @@ class ModelUnavailableError(DomainError):
     message = "This model is not set up completely on the server: its API key is missing."
 
 
+class ModelCannotSeeError(DomainError):
+    code = "model_cannot_see"
+    message = "This model cannot read images, so it cannot be given the pages."
+
+
 class ConversationNotFoundError(DomainError):
     code = "conversation_not_found"
     message = "Conversation not found."

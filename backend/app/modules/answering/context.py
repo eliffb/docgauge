@@ -18,6 +18,8 @@ class Source:
     text: str  # exactly what the model reads, headings included
     # Texts of the pages it spans, to find the page of a quote. Only for chunks of several pages.
     page_texts: dict[int, str] = field(default_factory=dict)
+    # JPEG images of its pages, in multimodal mode only. See answering/pages.py.
+    page_images: dict[int, bytes] = field(default_factory=dict, repr=False)
 
     @property
     def pages(self) -> str:

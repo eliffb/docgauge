@@ -251,6 +251,7 @@ def source_record(source: Source) -> dict[str, Any]:
         "filename": source.filename,
         "page_start": source.page_start,
         "page_end": source.page_end,
+        "image_pages": sorted(source.page_images),
     }
 
 
@@ -260,6 +261,8 @@ def citation_record(citation: Citation) -> dict[str, Any]:
         "label": citation.label,
         "quote": citation.quote,
         "verified": citation.verified,
+        "weak": citation.weak,
+        "found_in": citation.found_in,
         "problem": citation.problem,
         "page": citation.page,
         "document_id": str(source.document_id) if source else None,

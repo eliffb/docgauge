@@ -1,6 +1,8 @@
+import io
 import json
 from collections.abc import AsyncIterator, Callable
 from contextlib import nullcontext
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -12,21 +14,26 @@ from sqlalchemy.orm import Session
 from app.api.v1.chat import get_provider_factory, get_session_opener
 from app.api.v1.search import get_embedder
 from app.config import get_settings
-from app.db.models import ChatMessage, User, Workspace, WorkspaceMember
+from app.db.models import ChatMessage, Document, User, Workspace, WorkspaceMember
 from app.modules.providers.llm.base import (
     GenerationRequest,
+    ImagePart,
     LLMProvider,
     ProviderUnavailableError,
     StreamEvent,
 )
 from app.modules.providers.llm.config import ModelConfig, build_provider
 from app.modules.providers.llm.fake import FakeLLMProvider
+from app.storage import get_storage
+from app.storage.filesystem import FilesystemStorage
 from tests.integration.conftest import auth_header
 from tests.integration.test_evaluation import MEANING, OTHER, Embedder, add_document
+from tests.pdfs import text_pdf
 
 pytestmark = pytest.mark.integration
 
 FAKE = ModelConfig(id="fake", label="Fake", provider="fake", model="fake")
+SEEING = ModelConfig(id="seeing", label="Seeing", provider="fake", model="fake", vision=True)
 CLAUDE = ModelConfig(
     id="claude",
     label="Claude",
@@ -96,7 +103,7 @@ def setup(
     make_workspace: Callable[[User], Workspace],
     monkeypatch: pytest.MonkeyPatch,
 ) -> Setup:
-    monkeypatch.setattr(get_settings(), "llm_models", [FAKE, CLAUDE])
+    monkeypatch.setattr(get_settings(), "llm_models", [FAKE, SEEING, CLAUDE])
     user = make_user()
     result = Setup(client, user, make_workspace(user))
     app.dependency_overrides[get_embedder] = Embedder
@@ -138,7 +145,7 @@ def test_an_answer_streams_with_checked_sources(setup: Setup, db: Session) -> No
     message = done["message"]
     assert (message["role"], message["status"], message["found"]) == ("assistant", "complete", True)
     assert message["usage"]["finish_reason"] == "stop"
-    assert message["prompt_version"] == "answer-v1"
+    assert message["prompt_version"] == "answer-v2"
 
     detail = setup.client.get(
         f"/api/v1/conversations/{retrieval['conversation']['id']}", headers=auth_header(setup.user)
@@ -285,3 +292,40 @@ def test_another_member_does_not_see_the_conversation(
     assert listed["items"] == []
     assert opened.status_code == 404
     assert continued[0] == 404
+
+
+def test_a_model_that_can_see_gets_the_pages(
+    setup: Setup, db: Session, app: FastAPI, tmp_path: Path
+) -> None:
+    document_id = add_kurul(db, setup.workspace)
+    storage = FilesystemStorage(tmp_path)
+    document = db.get(Document, document_id)
+    assert document is not None
+    pdf = text_pdf("Kanunun amacı kişisel verileri korumaktır.", "Kurul dokuz üyeden oluşur.")
+    storage.put(document.storage_key, io.BytesIO(pdf))
+    app.dependency_overrides[get_storage] = lambda: storage
+
+    status, stream = setup.ask("Kurul kaç üyeden oluşur?", model_id="seeing", mode="pages")
+
+    assert status == 200
+    message = stream[-1]["message"]
+    assert message["prompt_version"] == "answer-pages-v1"
+    assert [s["image_pages"] for s in message["sources"]] == [[2], [1]]
+    assert message["citations"][0]["verified"]
+    parts = setup.requests[0].messages[-1].parts
+    images = [part for part in parts if isinstance(part, ImagePart)]
+    assert len(images) == 2
+    assert all(image.data.startswith(b"\xff\xd8") for image in images)  # JPEG
+    assert parts.index(images[0]) < len(parts) - 1  # the images come before the question
+
+
+def test_only_a_model_that_can_see_gets_the_pages(setup: Setup, db: Session) -> None:
+    add_kurul(db, setup.workspace)
+
+    status, (error,) = setup.ask("Kurul kaç üyeden oluşur?", mode="pages")
+    _, stream = setup.ask("Kurul kaç üyeden oluşur?", model_id="seeing")
+
+    assert status == 400
+    assert error["code"] == "model_cannot_see"
+    assert stream[-1]["message"]["sources"][0]["image_pages"] == []  # text mode: no images
+    assert not any(isinstance(p, ImagePart) for p in setup.requests[0].messages[-1].parts)

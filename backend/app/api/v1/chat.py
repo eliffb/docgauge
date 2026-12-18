@@ -12,12 +12,17 @@ from app.api.deps import CurrentMembership, CurrentUser, DbSession
 from app.api.pagination import decode_cursor, encode_cursor
 from app.api.v1.models import find_model
 from app.api.v1.search import get_embedder
-from app.core.exceptions import ConversationNotFoundError, ModelUnavailableError
+from app.core.exceptions import (
+    ConversationNotFoundError,
+    ModelCannotSeeError,
+    ModelUnavailableError,
+)
 from app.core.text import clean_text
 from app.db.repositories.chat import ChatRepository
 from app.db.repositories.documents import DocumentRepository
 from app.db.session import get_session_factory
 from app.modules.answering.citations import Problem
+from app.modules.answering.pages import PageImages
 from app.modules.answering.service import AnswerService
 from app.modules.chat.service import (
     AnswerChecked,
@@ -36,6 +41,7 @@ from app.modules.providers.inference import Embedder
 from app.modules.providers.llm.base import FinishReason, LLMProvider
 from app.modules.providers.llm.config import MissingApiKeyError, ModelConfig, build_provider
 from app.modules.retrieval.service import RetrievalService
+from app.storage import Storage, get_storage
 
 router = APIRouter(tags=["chat"])
 
@@ -54,6 +60,8 @@ class ChatRequest(BaseModel):
     # Only when a conversation starts; later questions search the same documents.
     # Missing: all documents of the workspace. Unknown ids are ignored.
     document_ids: Annotated[list[UUID], Field(min_length=1, max_length=100)] | None = None
+    # pages: the model also gets images of the found pages. Only for models with vision.
+    mode: Literal["text", "pages"] = "text"
 
     @model_validator(mode="after")
     def _documents_only_at_the_start(self) -> "ChatRequest":
@@ -69,6 +77,8 @@ class SourceOut(BaseModel):
     filename: str
     page_start: int
     page_end: int
+    # Pages that the model got as images (multimodal mode). Empty for text only.
+    image_pages: list[int] = []
 
 
 class CitationOut(BaseModel):
@@ -76,6 +86,12 @@ class CitationOut(BaseModel):
     quote: str | None
     # The quote is really in the source. It does not prove that it supports the answer.
     verified: bool
+    # Verified, but only a few words, often a heading: it hardly supports the statement.
+    # False for answers saved before this was checked.
+    weak: bool = False
+    # The quote is not in the source the model named but in this other given source, which
+    # document_id and page then describe. Models mix up the numbers of sources.
+    found_in: str | None = None
     problem: Problem | None
     page: int | None
     document_id: UUID | None  # None: the model named a source that it was not given
@@ -197,18 +213,23 @@ def start_chat(
     embedder: Annotated[Embedder, Depends(get_embedder)],
     providers: Annotated[ProviderFactory, Depends(get_provider_factory)],
     open_session: Annotated[OpenSession, Depends(get_session_opener)],
+    storage: Annotated[Storage, Depends(get_storage)],
 ) -> StartedChat:
     """Everything that can fail with an HTTP status, before the stream begins."""
     model = find_model(body.model_id)
+    if body.mode == "pages" and not model.vision:
+        raise ModelCannotSeeError
     try:
         provider = providers(model)
     except MissingApiKeyError:
         raise ModelUnavailableError from None
+    documents = DocumentRepository(db)
     answers = AnswerService(
         retrieval=RetrievalService(session=db, embedder=embedder, config_hash=config_hash()),
-        documents=DocumentRepository(db),
+        documents=documents,
         provider=provider,
         model=model,
+        pages=PageImages(storage=storage, documents=documents) if body.mode == "pages" else None,
     )
     service = ChatService(session=db, answers=answers, open_session=open_session)
     turn = service.start(

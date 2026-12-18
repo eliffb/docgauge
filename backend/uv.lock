@@ -385,7 +385,7 @@ wheels = [
 
 [[package]]
 name = "docgauge"
-version = "0.2.0"
+version = "0.3.0"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
@@ -395,6 +395,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx2" },
     { name = "pgvector" },
+    { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -438,6 +439,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "opencv-python-headless", marker = "extra == 'docling'", specifier = ">=5.1.0.95" },
     { name = "pgvector", specifier = ">=0.5.1" },
+    { name = "pillow", specifier = ">=12" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyjwt", specifier = ">=2.15.1" },
