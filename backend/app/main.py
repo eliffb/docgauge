@@ -7,7 +7,7 @@ from app.config import get_settings
 from app.core.logging import configure_logging
 
 # Same as pyproject.toml; a test checks it.
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 # Room for the multipart wrapping around the file.
 MULTIPART_OVERHEAD = 64 * 1024

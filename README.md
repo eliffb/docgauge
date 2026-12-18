@@ -5,9 +5,9 @@ Evidence-grounded document question answering and systematic AI model evaluation
 Most document QA demos answer a question and hope for the best. DocGauge is built to show *where*
 an answer comes from and to *measure* how good it is, for different models and retrieval settings.
 
-> **Status:** v0.2, working on v0.3. Documents can be uploaded, processed, read and searched in
-> the browser, and the search is measured on a first evaluation set. Question answering is next;
-> see the [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
+> **Status:** v0.3. Documents can be uploaded, processed, read, searched and asked about in the
+> browser, and both the search and the answers are measured on a first evaluation set. A larger
+> benchmark is next; see the [implementation plan](docs/IMPLEMENTATION_PLAN.md) (Turkish).
 
 ![A scanned Turkish page next to the text that OCR found](docs/images/document.png)
 
@@ -30,9 +30,22 @@ an answer comes from and to *measure* how good it is, for different models and r
   extracted text, OCR included.
 - One command measures every search setting on that set and writes a report with the commit,
   models and dataset checksum ([results](experiments/results/)).
-- Answers from a local model (Ollama) or Claude, from the command line or a streaming API (the
-  chat screen is next). Each source the answer names is checked: the quote it gives must be in
-  that part of the document. Conversations are saved with what each answer was made from.
+- Chat with a local model (Ollama) or Claude. The answer appears together with its sources,
+  after they are checked; while it is written, the screen shows each step. Each source it names
+  is checked (the quote must be in that part of the document) and opens its
+  PDF page with the quote marked. A hosted model asks before document text leaves the machine.
+  Conversations are saved with what each answer was made from.
+- Multimodal mode: a model that reads images also gets the found pages as pictures, for tables
+  and layout. Quotes are still checked against the text.
+- One command answers every question of the evaluation set with one model and prompt, and scores
+  the search and the model apart.
+- Clear failures, with a specific error code for corrupted, encrypted or
+  oversized documents.
+- Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
+  a running stack on every push.
+- Sign-in with argon2 password hashes and a limit on failed attempts.
+- Workspaces are isolated. A test reads the list of endpoints from the application and checks
+  each one with another user's token.
 
 ## Measured
 
@@ -46,13 +59,18 @@ so these numbers are not a final result.
 | by words (Postgres FTS, `ts_rank`) | 57.8 | 85.9 | 0.728 | 8 |
 | hybrid | 68.8 | 96.9 | 0.806 | 40 |
 | hybrid, reranked | 87.5 | 100.0 | 0.943 | 428 |
-- Clear failures, with a specific error code for corrupted, encrypted or
-  oversized documents.
-- Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to
-  a running stack on every push.
-- Sign-in with argon2 password hashes and a limit on failed attempts.
-- Workspaces are isolated. A test reads the list of endpoints from the application and checks
-  each one with another user's token.
+
+
+How often the answer cites a page with the answer, with a quote that is really in the source
+("grounded"), on the same 32 questions, without the reranker
+([ADR 16](docs/adr/0016-answer-settings.md), [all runs](experiments/results/answers.md)).
+Grounded is not correctness, which needs a judge (next milestone).
+
+| Local model (Ollama) | Prompt | Grounded | Unanswerable ones declined | Median s (6 GB GPU) |
+|---|---|---:|---:|---:|
+| Llama 3 8B | answer-v1 | 47 | 8 of 8 | 4.8 |
+| Llama 3 8B | answer-v2 | 59 | 8 of 8 | 4.9 |
+| Qwen2.5 7B | answer-v2 | 56 | 7 of 8 | 4.7 |
 
 ## Architecture
 
@@ -88,6 +106,8 @@ claims with a lease, so lost or repeated messages do no harm. Decisions and thei
 - [ADR 12: Two adapters for language models, tested with recorded responses](docs/adr/0012-llm-providers.md)
 - [ADR 13: Answers quote their sources, and the server checks each quote](docs/adr/0013-checked-citations.md)
 - [ADR 14: Chat answers stream as events, each question on its own](docs/adr/0014-chat-stream.md)
+- [ADR 15: Multimodal mode gives a vision model the found pages as images](docs/adr/0015-pages-as-images.md)
+- [ADR 16: Answer settings are chosen by measurement](docs/adr/0016-answer-settings.md)
 
 ## Run it
 
@@ -139,7 +159,7 @@ curl -H "$AUTH" -H "Content-Type: application/json" $API/workspaces/<workspace>/
 | `GET /jobs/{id}` | State, attempts and error of a job |
 | `GET /models` | Language models of this installation, and whether they send text to another company |
 | `POST /models/{id}/health` | Whether a model answers, without using tokens |
-| `POST /workspaces/{id}/chat` | Answer a question with checked sources, streamed as Server-Sent Events |
+| `POST /workspaces/{id}/chat` | Answer a question with checked sources, streamed as Server-Sent Events; `mode: "pages"` also shows a vision model the pages |
 | `GET /workspaces/{id}/conversations` | Your conversations, newest first |
 | `GET /conversations/{id}` | A conversation with its questions and answers |
 | `DELETE /conversations/{id}` | Delete a conversation |
@@ -214,7 +234,7 @@ uv run pytest -m "not integration"  # no services needed
 From `inference/`: the same commands without `lint-imports`. To include the tests of the real model,
 set `INFERENCE_URL` to `http://127.0.0.1:8100` first.
 
-From `frontend/`: `npm run lint`, `npm run typecheck`, `npm run build`.
+From `frontend/`: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`.
 
 ### End-to-end tests
 

@@ -28,5 +28,9 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 22: LLM sağlayıcıları](gun-22-llm-saglayicilari.md) | Adapter, Protocol, async, streaming, SSE, token, finish reason, TTFT, retry, SSRF, sözleşme testi, kayıtlı cevap |
 | [Gün 23: Cevap ve kaynak doğrulama](gun-23-cevap-ve-kaynak.md) | Grounding, halüsinasyon, prompt, sürümlü prompt, context, prompt injection, alıntı doğrulama, normalizasyon, çekimserlik |
 | [Gün 24: Chat API](gun-24-chat-api.md) | SSE, polling ve WebSocket, async generator, iptal ve shield, discriminated union, akış filtresi, property-based test, JSONB, clock_timestamp, stateless chat, query rewriting |
+| [Gün 25: Chat ekranı](gun-25-chat-ekrani.md) | ReadableStream, TextDecoder, AbortController, sıkıştırma ve tamponlama, önbelleği akışla doldurmak, PDF metin katmanı, escape ve defense in depth, privacy by default, React key, node:test, trade-off: cevap ve kaynaklar birlikte |
+| [Gün 26: Cevap kalitesi](gun-26-cevap-kalitesi.md) | Arama ve modeli ayrı ölçmek, grounded, çekimserlik, prompt sürümleri, zayıf kanıt, yanlış etiket, düzeltme isteği, context window, gürültü ve küçük örneklem |
+| [Gün 27: Multimodal mod](gun-27-multimodal.md) | Vision model, resim token'ları, rendering, JPEG, context window ve sessiz kesme, Modelfile, resim kanıt değil, yetenek kontrolü sunucuda |
+| [Gün 28: Sahte modelle e2e ve v0.3.0](gun-28-surum-0-3.md) | e2e test, test double, belirlenimcilik, ayarla değişen provider, rol ve erişilebilir isim, test piramidi, SemVer, git tag |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

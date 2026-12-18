@@ -524,8 +524,8 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
 - [x] **Gün 22, LLM sağlayıcıları:** `openai_compatible` (Ollama ile) ve `anthropic` adapter'ları, `FakeLLMProvider`, aynı sözleşme testleri üçüne de kayıtlı cevaplarla; modeller sunucu ayarından, `GET /models`, `POST /models/{id}/health`
 - [x] **Gün 23, Cevap:** sürümlü prompt dosyası, context (`[S1]` etiketleri), kaynak doğrulama, "belgede bulunamadı"
 - [x] **Gün 24, Chat API:** `conversations` ve `messages` tabloları, `POST /workspaces/{wid}/chat` SSE (`retrieval`, `token`, `citations`, `done`, `error`), konuşma listesi ([ADR 14](adr/0014-chat-stream.md))
-- [ ] **Gün 25, Chat ekranı:** PDF + chat, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama, hosted model uyarısı
-- [ ] **Gün 26, Yerel model ve cevap kalitesi:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü. Gün 23 denemesinde görülen zayıf cevaplar için:
+- [x] **Gün 25, Chat ekranı:** PDF + chat, kaynağa tıklayınca sayfaya gitme ve alıntıyı vurgulama, hosted model uyarısı
+- [x] **Gün 26, Yerel model ve cevap kalitesi:** 6 GB VRAM'e sığan model seçimi (Ollama), context uzunluğu kontrolü, `mini` setinde ilk cevap ve çekimserlik ölçümü. Gün 23 denemesinde görülen zayıf cevaplar için:
   - Teşhis: `ask --show-sources`, modelin gördüğü parçaları gösterir. Ölçümde her soru için iki ayrı sonuç: doğru parça ilk 5'te mi (arama), geldiyse cevap doğru mu (model).
   - Arama tarafı: reranker açık/kapalı ve 5/8 kaynak karşılaştırması.
   - Model tarafı: Llama 3 8B ile Türkçe'de ve biçimde daha iyi aday (ör. Qwen2.5 7B Instruct, 4-bit) karşılaştırması. Claude bir kez üst sınır olarak, yalnızca kullanıcı onayıyla.
@@ -534,8 +534,9 @@ Hedef: API'den yüklenen bir PDF'in, worker çökse bile, sayfa metinlerinin ver
   - Zayıf kanıt: en az kelime sayısı, başlık gibi görünen alıntıları ayırma.
   - Doğrulanamayan alıntıda bir kez düzeltme isteği (süreye etkisi ölçülerek).
   - Kural: tek soruya bakarak ayar yapılmaz. Her değişiklik `mini` setinde ölçülür ve sonuç tabloya yazılır.
-- [ ] **Gün 27, Multimodal mod:** bulunan sayfaların görüntüsünü vision modele verme
-- [ ] **Gün 28:** fake LLM ile uçtan uca test, belgeler, `v0.3.0`
+  - **Sonuç ([ADR 16](adr/0016-answer-settings.md)):** `answer-v2` varsayılan (grounded %47'den %59'a), Llama 3 8B yerel model, 5 kaynak, düzeltme isteği chat'te kapalı (1 soruluk fark). Yanlış numarayla verilen alıntı doğru kaynağa bağlanıyor (`found_in`). Reranker'lı ölçüm ve Claude üst sınırı bekliyor. Ollama JSON şeması denenmedi: biçim hataları artık az, asıl sorun alıntıyı harfi harfine kopyalamak.
+- [x] **Gün 27, Multimodal mod:** bulunan sayfaların görüntüsünü vision modele verme, `vision` model ayarı, `mode: pages`, `answer-pages-v1`, bağlam sınırı kontrolü ([ADR 15](adr/0015-pages-as-images.md))
+- [x] **Gün 28:** fake LLM ile uçtan uca test (kaynağından alıntı yapan sahte model, chat ekranı), belgeler, `v0.3.0`
 
 **Çıkış:** cevabı belgede olan ve olmayan sorular doğru davranıyor. Provider değişikliği yalnızca konfigürasyonla yapılıyor.
 

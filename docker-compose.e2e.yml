@@ -22,6 +22,8 @@ services:
     environment:
       DOCGAUGE_EMBEDDING_MODEL: fake
       DOCGAUGE_RERANKER_MODEL: fake
+      # Answers with the first sentence of the best source: the chat runs without a model.
+      DOCGAUGE_LLM_MODELS: '[{"id":"fake","label":"Fake model","provider":"fake","model":"cite","vision":true}]'
     volumes: !override ["storage-data:/data/storage"]
   web:
     ports: !override ["127.0.0.1:13000:3000"]

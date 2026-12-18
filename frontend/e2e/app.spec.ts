@@ -245,3 +245,51 @@ test("progress is shown, and Markdown is displayed but never acted on", async ({
   await extracted.getByRole("button", { name: "Show source" }).click();
   await expect(extracted).toContainText("| İstanbul | 1.344 |");
 });
+
+test("an answer comes with its sources, and a source opens its page with the quote", async ({
+  page,
+  browser,
+}) => {
+  const file = name();
+  const run = randomUUID().slice(0, 8);
+  const sentence = `Kira sözleşmesinin fesih bildirimi ${run} gün önceden yazılı yapılır.`;
+  await signIn(page);
+  await upload(page, file, await makePdf(browser, [sentence]));
+  await expect(row(page, file).getByText("Ready")).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Chat" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your documents" })).toBeVisible();
+  const question = page.getByRole("textbox", { name: "Question" });
+  await question.fill(`fesih bildirimi ${run}`);
+  await question.press("Enter");
+
+  // The answer appears whole, with its sources; the steps are shown until then.
+  const answer = page.getByRole("article", { name: "Answer" });
+  await expect(answer).toContainText(sentence);
+  const card = answer.getByRole("region", { name: "Sources of the answer" }).getByRole("button");
+  await expect(card).toContainText(file);
+  await expect(card).toContainText("Quote found in the document");
+  await expect(answer).toContainText("Fake model");
+  await expect(page).toHaveURL(/\/chat\?c=[0-9a-f-]+$/);
+
+  await answer.getByRole("button", { name: "S1", exact: true }).click();
+  const source = page.getByRole("region", { name: "Source", exact: true });
+  await expect(source).toContainText("Found on this page, marked in yellow");
+  await expect(source.locator("mark").first()).toBeVisible();
+  await source.getByRole("button", { name: "Close" }).click();
+
+  // The same conversation after a reload; this time the model also gets the page as an image.
+  await page.reload();
+  await expect(answer).toContainText(sentence);
+  await page.getByLabel("Show the pages").check();
+  await question.fill(`fesih bildirimi ${run} yazılı mı?`);
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByRole("article", { name: "Answer" }).nth(1)).toContainText(
+    /\d+ pages? as images?/,
+  );
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete conversation" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your documents" })).toBeVisible();
+  await expect(page).toHaveURL(/\/chat$/);
+});
