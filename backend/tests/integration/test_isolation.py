@@ -61,6 +61,9 @@ def call(
         headers = {**headers, "Content-Type": "application/x-ndjson"}
     elif path.endswith("/experiments"):
         body = {"json": {"dataset_id": str(ids["published_id"]), "name": "ex", "runs": [RUN]}}
+    elif path.endswith("/compare"):
+        # The run is compared with itself: the check under test is the access check.
+        body = {"params": {"first": str(ids["run_key"]), "second": str(ids["run_key"])}}
     elif path.endswith(("/publish", "/cancel")):
         body = {}
     elif path.endswith("/search"):
@@ -143,6 +146,7 @@ def ids(
         "dataset_id": draft.id,
         "published_id": published.id,
         "experiment_id": experiment.id,
+        "run_key": experiments.runs(experiment)[0].key,
         "document_id": document.id,
         "job_id": job.id,
         "model_id": "fake",

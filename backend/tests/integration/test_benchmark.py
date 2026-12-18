@@ -659,3 +659,45 @@ def test_controls_give_the_model_no_sources_or_the_pages_of_the_answer(
     assert oracle["q-02"]["sources"] == ["report.pdf p. 3"]
     assert len(oracle["q-03"]["sources"]) == 3
     assert oracle["q-01"]["retrieved"] is True
+
+
+def test_experiments_are_listed_and_two_runs_compared_question_by_question(
+    sessions: sessionmaker[Session], stored: Callable[..., UUID], client: TestClient
+) -> None:
+    experiment_id = stored(
+        {"model": "free", "rerank": False, "sources": 3},
+        {"model": "free", "rerank": False, "context": "closed_book"},
+    )
+    runner(sessions).run(experiment_id)
+    with sessions() as session:
+        owner = session.scalars(select(User)).one()
+        workspace_id = session.scalars(select(Workspace.id)).one()
+    header = auth_header(owner)
+    url = f"/api/v1/experiments/{experiment_id}/compare"
+    first, second = "free-answer-v2-s3-norerank", "free-closed-book-v1-closedbook"
+
+    listed = client.get(f"/api/v1/workspaces/{workspace_id}/experiments", headers=header)
+    compared = client.get(url, params={"first": first, "second": second}, headers=header)
+    unknown = client.get(url, params={"first": first, "second": "nope"}, headers=header)
+
+    assert listed.status_code == 200, listed.text
+    [summary] = listed.json()["items"]
+    assert (summary["name"], summary["dataset"], summary["status"]) == (
+        "runs",
+        "tiny v1",
+        "completed",
+    )
+    assert summary["runs"] == [first, second]
+    assert compared.status_code == 200, compared.text
+    body = compared.json()
+    assert [q["question_id"] for q in body["questions"]] == ["q-01", "q-02", "q-03"]
+    # Without sources nothing is grounded: the second run is never better, worse where the first
+    # was grounded, and the per-question rows say where.
+    grounded = next(m for m in body["metrics"] if m["metric"] == "grounded")
+    first_grounded = [q["question_id"] for q in body["questions"] if q["first"]["grounded"]]
+    assert grounded["second"]["value"] == 0.0
+    assert (grounded["better"], grounded["worse"]) == (0, len(first_grounded))
+    assert first_grounded
+    assert all(q["second"]["grounded"] in (False, None) for q in body["questions"])
+    assert unknown.status_code == 404
+    assert unknown.json()["code"] == "run_not_found"

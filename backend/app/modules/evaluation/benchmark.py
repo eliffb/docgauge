@@ -396,6 +396,17 @@ class ExperimentService:
             raise ExperimentNotFoundError
         return experiment
 
+    def in_workspace(self, workspace_id: UUID, *, limit: int) -> list[BenchmarkExperiment]:
+        """Newest first."""
+        return list(
+            self._session.scalars(
+                select(BenchmarkExperiment)
+                .where(BenchmarkExperiment.workspace_id == workspace_id)
+                .order_by(BenchmarkExperiment.created_at.desc(), BenchmarkExperiment.id)
+                .limit(limit)
+            )
+        )
+
     def runs(self, experiment: BenchmarkExperiment) -> list[BenchmarkRun]:
         return list(
             self._session.scalars(

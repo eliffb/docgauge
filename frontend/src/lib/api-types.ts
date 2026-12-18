@@ -422,7 +422,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Experiments
+         * @description Newest first, without scores: open an experiment for those.
+         */
+        get: operations["list_experiments_api_v1_workspaces__workspace_id__experiments_get"];
         put?: never;
         /**
          * Create Experiment
@@ -430,6 +434,26 @@ export interface paths {
          *     the estimate is returned.
          */
         post: operations["create_experiment_api_v1_workspaces__workspace_id__experiments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{experiment_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Runs
+         * @description Is the second run better than the first, more than chance, and on which questions?
+         */
+        get: operations["compare_runs_api_v1_experiments__experiment_id__compare_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -567,6 +591,17 @@ export interface components {
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
         };
+        /** ComparisonOut */
+        ComparisonOut: {
+            /** First */
+            first: string;
+            /** Second */
+            second: string;
+            /** Metrics */
+            metrics: components["schemas"]["DifferenceOut"][];
+            /** Questions */
+            questions: components["schemas"]["QuestionDiff"][];
+        };
         /** ConversationDetail */
         ConversationDetail: {
             /**
@@ -688,6 +723,30 @@ export interface components {
             created_at: string;
             /** Published At */
             published_at: string | null;
+        };
+        /**
+         * DifferenceOut
+         * @description second minus first over the questions both runs answered, with a paired bootstrap.
+         */
+        DifferenceOut: {
+            /** Metric */
+            metric: string;
+            first: components["schemas"]["ShareOut"];
+            second: components["schemas"]["ShareOut"];
+            /** Mean */
+            mean: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Questions */
+            questions: number;
+            /** Better */
+            better: number;
+            /** Worse */
+            worse: number;
+            /** Decided */
+            decided: boolean;
         };
         /** DocumentDetail */
         DocumentDetail: {
@@ -838,6 +897,11 @@ export interface components {
              */
             dry_run: boolean;
         };
+        /** ExperimentList */
+        ExperimentList: {
+            /** Items */
+            items: components["schemas"]["ExperimentSummary"][];
+        };
         /** ExperimentOut */
         ExperimentOut: {
             /**
@@ -883,6 +947,41 @@ export interface components {
             created_at: string;
             /** Started At */
             started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** ExperimentSummary */
+        ExperimentSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Dataset */
+            dataset: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "failed" | "cancelled" | "over_budget";
+            /** Runs */
+            runs: string[];
+            /** Budget Usd */
+            budget_usd: string | null;
+            /** Spent Usd */
+            spent_usd: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Finished At */
             finished_at: string | null;
         };
@@ -1084,6 +1183,21 @@ export interface components {
             /** Vision */
             vision: boolean;
         };
+        /** Outcome */
+        Outcome: {
+            /** Correct */
+            correct: boolean | null;
+            /** Grounded */
+            grounded: boolean | null;
+            /** Supported */
+            supported: boolean | null;
+            /** Abstained */
+            abstained: boolean | null;
+            /** Error */
+            error: boolean;
+            /** Text */
+            text: string;
+        };
         /** Page */
         Page: {
             /** Page Number */
@@ -1128,6 +1242,21 @@ export interface components {
             pages_done: number;
             /** Pages Total */
             pages_total: number;
+        };
+        /** QuestionDiff */
+        QuestionDiff: {
+            /** Question Id */
+            question_id: string;
+            /** Question */
+            question: string;
+            /** Type */
+            type: string;
+            /** Language */
+            language: string;
+            /** Answer */
+            answer: string | null;
+            first: components["schemas"]["Outcome"];
+            second: components["schemas"]["Outcome"];
         };
         /** ReadyResponse */
         ReadyResponse: {
@@ -2188,6 +2317,39 @@ export interface operations {
             };
         };
     };
+    list_experiments_api_v1_workspaces__workspace_id__experiments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_experiment_api_v1_workspaces__workspace_id__experiments_post: {
         parameters: {
             query?: never;
@@ -2219,6 +2381,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperimentOut"] | components["schemas"]["Estimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_runs_api_v1_experiments__experiment_id__compare_get: {
+        parameters: {
+            query: {
+                /** @description The key of the baseline run. */
+                first: string;
+                /** @description The key of the run to compare. */
+                second: string;
+            };
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
                 };
             };
             /** @description Validation Error */

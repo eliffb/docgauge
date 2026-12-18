@@ -1345,6 +1345,138 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "List Experiments",
+        "description": "Newest first, without scores: open an experiment for those.",
+        "operationId": "list_experiments_api_v1_workspaces__workspace_id__experiments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/experiments/{experiment_id}/compare": {
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Compare Runs",
+        "description": "Is the second run better than the first, more than chance, and on which questions?",
+        "operationId": "compare_runs_api_v1_experiments__experiment_id__compare_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Experiment Id"
+            }
+          },
+          {
+            "name": "first",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "The key of the baseline run.",
+              "title": "First"
+            },
+            "description": "The key of the baseline run."
+          },
+          {
+            "name": "second",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "The key of the run to compare.",
+              "title": "Second"
+            },
+            "description": "The key of the run to compare."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/experiments/{experiment_id}": {
@@ -1768,6 +1900,40 @@
         ],
         "title": "CitationsEvent"
       },
+      "ComparisonOut": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "title": "First"
+          },
+          "second": {
+            "type": "string",
+            "title": "Second"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/DifferenceOut"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionDiff"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "second",
+          "metrics",
+          "questions"
+        ],
+        "title": "ComparisonOut"
+      },
       "ConversationDetail": {
         "properties": {
           "id": {
@@ -2049,6 +2215,63 @@
           "published_at"
         ],
         "title": "DatasetOut"
+      },
+      "DifferenceOut": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "first": {
+            "$ref": "#/components/schemas/ShareOut"
+          },
+          "second": {
+            "$ref": "#/components/schemas/ShareOut"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "better": {
+            "type": "integer",
+            "title": "Better"
+          },
+          "worse": {
+            "type": "integer",
+            "title": "Worse"
+          },
+          "decided": {
+            "type": "boolean",
+            "title": "Decided"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "first",
+          "second",
+          "mean",
+          "low",
+          "high",
+          "questions",
+          "better",
+          "worse",
+          "decided"
+        ],
+        "title": "DifferenceOut",
+        "description": "second minus first over the questions both runs answered, with a paired bootstrap."
       },
       "DocumentDetail": {
         "properties": {
@@ -2424,6 +2647,22 @@
         ],
         "title": "ExperimentCreate"
       },
+      "ExperimentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExperimentSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ExperimentList"
+      },
       "ExperimentOut": {
         "properties": {
           "id": {
@@ -2551,6 +2790,93 @@
           "finished_at"
         ],
         "title": "ExperimentOut"
+      },
+      "ExperimentSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "over_budget"
+            ],
+            "title": "Status"
+          },
+          "runs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "budget_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Usd"
+          },
+          "spent_usd": {
+            "type": "string",
+            "title": "Spent Usd"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "dataset",
+          "name",
+          "status",
+          "runs",
+          "budget_usd",
+          "spent_usd",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ExperimentSummary"
       },
       "FoundChunk": {
         "properties": {
@@ -3081,6 +3407,72 @@
         ],
         "title": "ModelSummary"
       },
+      "Outcome": {
+        "properties": {
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "grounded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grounded"
+          },
+          "supported": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supported"
+          },
+          "abstained": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstained"
+          },
+          "error": {
+            "type": "boolean",
+            "title": "Error"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "correct",
+          "grounded",
+          "supported",
+          "abstained",
+          "error",
+          "text"
+        ],
+        "title": "Outcome"
+      },
       "Page": {
         "properties": {
           "page_number": {
@@ -3195,6 +3587,54 @@
           "pages_total"
         ],
         "title": "Progress"
+      },
+      "QuestionDiff": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "first": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "second": {
+            "$ref": "#/components/schemas/Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "question",
+          "type",
+          "language",
+          "answer",
+          "first",
+          "second"
+        ],
+        "title": "QuestionDiff"
       },
       "ReadyResponse": {
         "properties": {

@@ -293,3 +293,13 @@ test("an answer comes with its sources, and a source opens its page with the quo
   await expect(page.getByRole("heading", { name: "Ask your documents" })).toBeVisible();
   await expect(page).toHaveURL(/\/chat$/);
 });
+
+test("the experiments page lists the experiments of a workspace", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Experiments" }).click();
+  await expect(page.getByRole("heading", { name: "Experiments" })).toBeVisible();
+  // Either a list or the empty note: both mean the request for the workspace worked.
+  await expect(
+    page.getByRole("list").or(page.getByText("No experiments in this workspace yet.")),
+  ).toBeVisible();
+});

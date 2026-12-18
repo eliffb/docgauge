@@ -38,5 +38,6 @@ DocGauge'u geliştirirken karşılaştığım teknik kavramlar. Her not bir geli
 | [Gün 32: Kontrol koşulları](gun-32-kontrol-kosullari.md) | Kontrol koşulu, oracle, closed-book, hata atfı ve ablation, üst sınır, benchmark contamination, geriye uyumluluk |
 | [Gün 33: LLM judge ve kalibrasyon](gun-33-llm-judge.md) | LLM-as-a-judge, referans cevap, gerekçe önce, self-preference, ground truth, anchoring, Cohen's kappa, Landis ve Koch, aralığın alt ucu, ölçüm aracını ölçmek |
 | [Gün 34: Benchmark veri seti](gun-34-veri-seti.md) | dev/test ayrımı, benchmark'a aşırı uyum, soru tipleri, doğru çekimserlik, sayfa + alıntı kanıtı, tekil alıntı, otomatik kontrolün sınırı, checksum |
+| [Gün 35: Deneyler ekranı](gun-35-deneyler-ekrani.md) | Tek kaynakta hesap, sayıyı aralığıyla göstermek, paired karşılaştırma, ayrışan sorular, hata analizi, polling, şemadan türeyen yalıtım testi |
 
 **Nasıl çalışmalı:** notu oku, bağlantı verilen kodu aç, sondaki soruları nota bakmadan cevapla. Cevaplayamadığın soru tekrar edeceğin konudur.

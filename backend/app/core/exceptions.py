@@ -118,6 +118,11 @@ class ExperimentNotFoundError(DomainError):
     message = "Experiment not found."
 
 
+class RunNotFoundError(DomainError):
+    code = "run_not_found"
+    message = "The experiment has no run with this key."
+
+
 class InvalidExperimentError(DomainError):
     code = "invalid_experiment"
     message = "The experiment cannot run with these settings."

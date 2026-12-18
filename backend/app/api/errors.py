@@ -36,6 +36,7 @@ STATUS_BY_ERROR: dict[type[errors.DomainError], int] = {
     errors.DatasetNotPublishedError: 409,
     errors.InvalidDatasetError: 422,
     errors.ExperimentNotFoundError: 404,
+    errors.RunNotFoundError: 404,
     errors.InvalidExperimentError: 422,
     errors.DocumentsMissingError: 409,
     errors.BudgetRequiredError: 422,

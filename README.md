@@ -39,6 +39,9 @@ an answer comes from and to *measure* how good it is, for different models and r
   and layout. Quotes are still checked against the text.
 - One command answers every question of the evaluation set with one model and prompt, and scores
   the search and the model apart.
+- An experiments page: each run of an experiment with its scores and their 95% intervals, two
+  runs compared metric by metric (is the difference more than chance?) and question by question,
+  with both answers side by side ([screenshot](docs/images/experiments.png)).
 - Clear failures, with a specific error code for corrupted, encrypted or
   oversized documents.
 - Processing survives a killed worker, a Redis outage and repeated messages. CI does all three to

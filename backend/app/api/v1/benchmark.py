@@ -13,6 +13,7 @@ from sqlalchemy import and_, or_, select
 
 from app.api.deps import CurrentMembership, CurrentUser, DbSession
 from app.api.pagination import decode_cursor, encode_cursor
+from app.core.exceptions import RunNotFoundError
 from app.db.models import (
     BenchmarkDataset,
     BenchmarkExperiment,
@@ -27,9 +28,17 @@ from app.modules.evaluation.benchmark import (
     Plan,
     select_questions,
 )
-from app.modules.evaluation.dataset import Slug, SourceDocument
+from app.modules.evaluation.dataset import Dataset, Slug, SourceDocument
 from app.modules.evaluation.experiment import RunConfig
-from app.modules.evaluation.reports import Share, score_report, share, values
+from app.modules.evaluation.reports import (
+    METRICS,
+    Scored,
+    Share,
+    compare,
+    score_report,
+    share,
+    values,
+)
 from app.workers.dispatch import dispatch_experiment
 
 router = APIRouter(tags=["benchmark"])
@@ -240,12 +249,19 @@ def _share_out(value: Share | None) -> ShareOut | None:
     return ShareOut(**value.__dict__) if value else None
 
 
-def _experiment_out(db: DbSession, experiment: BenchmarkExperiment) -> ExperimentOut:
-    service = ExperimentService(db)
-    datasets = DatasetService(db)
+def _dataset_of(db: DbSession, experiment: BenchmarkExperiment) -> Dataset:
     dataset_row = db.get(BenchmarkDataset, experiment.dataset_id)
     assert dataset_row is not None  # noqa: S101 - RESTRICT
-    dataset = datasets.load(dataset_row)
+    return DatasetService(db).load(dataset_row)
+
+
+def _records(db: DbSession, run: BenchmarkRun) -> list[dict[str, Any]]:
+    return list(db.scalars(select(BenchmarkResult.record).where(BenchmarkResult.run_id == run.id)))
+
+
+def _experiment_out(db: DbSession, experiment: BenchmarkExperiment) -> ExperimentOut:
+    service = ExperimentService(db)
+    dataset = _dataset_of(db, experiment)
     total = len(
         select_questions(
             dataset, experiment.questions.get("split"), experiment.questions.get("limit")
@@ -253,9 +269,7 @@ def _experiment_out(db: DbSession, experiment: BenchmarkExperiment) -> Experimen
     )
     runs = []
     for run in service.runs(experiment):
-        records = list(
-            db.scalars(select(BenchmarkResult.record).where(BenchmarkResult.run_id == run.id))
-        )
+        records = _records(db, run)
         scored = score_report({"questions": records}, dataset)
         runs.append(
             RunOut(
@@ -325,6 +339,170 @@ def create_experiment(
             error_type=type(exc).__name__,
         )
     return _experiment_out(db, experiment)
+
+
+class ExperimentSummary(BaseModel):
+    id: UUID
+    dataset_id: UUID
+    dataset: str  # name and version, for example "bench v1"
+    name: str
+    status: ExperimentStatus
+    runs: list[str]  # their keys
+    budget_usd: Decimal | None
+    spent_usd: Decimal
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class ExperimentList(BaseModel):
+    items: list[ExperimentSummary]
+
+
+@router.get("/workspaces/{workspace_id}/experiments")
+def list_experiments(
+    membership: CurrentMembership,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> ExperimentList:
+    """Newest first, without scores: open an experiment for those."""
+    service = ExperimentService(db)
+    experiments = service.in_workspace(membership.workspace_id, limit=limit)
+    names = {
+        row.id: f"{row.name} v{row.version}"
+        for row in db.scalars(
+            select(BenchmarkDataset).where(
+                BenchmarkDataset.id.in_({e.dataset_id for e in experiments})
+            )
+        )
+    }
+    return ExperimentList(
+        items=[
+            ExperimentSummary(
+                id=e.id,
+                dataset_id=e.dataset_id,
+                dataset=names[e.dataset_id],
+                name=e.name,
+                status=e.status,  # type: ignore[arg-type]
+                runs=[run.key for run in service.runs(e)],
+                budget_usd=e.budget_usd,
+                spent_usd=e.spent_usd,
+                created_at=e.created_at,
+                finished_at=e.finished_at,
+            )
+            for e in experiments
+        ]
+    )
+
+
+class DifferenceOut(BaseModel):
+    """second minus first over the questions both runs answered, with a paired bootstrap."""
+
+    metric: str
+    first: ShareOut
+    second: ShareOut
+    mean: float
+    low: float
+    high: float
+    questions: int
+    better: int  # questions where the second run is better
+    worse: int
+    decided: bool  # the 95% interval does not contain zero
+
+
+class Outcome(BaseModel):
+    correct: bool | None
+    grounded: bool | None
+    supported: bool | None
+    abstained: bool | None
+    error: bool
+    text: str
+
+
+class QuestionDiff(BaseModel):
+    question_id: str
+    question: str
+    type: str
+    language: str
+    answer: str | None  # the expected answer; None for an unanswerable question
+    first: Outcome
+    second: Outcome
+
+
+class ComparisonOut(BaseModel):
+    first: str
+    second: str
+    metrics: list[DifferenceOut]
+    questions: list[QuestionDiff]  # in the dataset's order
+
+
+def _outcome(scored: Scored) -> Outcome:
+    return Outcome(
+        correct=scored.correct,
+        grounded=scored.grounded,
+        supported=scored.supported,
+        abstained=scored.abstained,
+        error=scored.error,
+        text=scored.text,
+    )
+
+
+@router.get("/experiments/{experiment_id}/compare")
+def compare_runs(
+    experiment_id: UUID,
+    user: CurrentUser,
+    db: DbSession,
+    first: Annotated[str, Query(max_length=200, description="The key of the baseline run.")],
+    second: Annotated[str, Query(max_length=200, description="The key of the run to compare.")],
+) -> ComparisonOut:
+    """Is the second run better than the first, more than chance, and on which questions?"""
+    service = ExperimentService(db)
+    experiment = service.get(experiment_id, user_id=user.id)
+    runs = {run.key: run for run in service.runs(experiment)}
+    if first not in runs or second not in runs:
+        raise RunNotFoundError
+    dataset = _dataset_of(db, experiment)
+    a = score_report({"questions": _records(db, runs[first])}, dataset)
+    b = score_report({"questions": _records(db, runs[second])}, dataset)
+    metrics = []
+    for metric in METRICS:
+        result = compare(a, b, metric)
+        if result is None:
+            continue
+        d = result.difference
+        metrics.append(
+            DifferenceOut(
+                metric=metric,
+                first=ShareOut(**result.first.__dict__),
+                second=ShareOut(**result.second.__dict__),
+                mean=d.mean,
+                low=d.low,
+                high=d.high,
+                questions=d.questions,
+                better=d.better,
+                worse=d.worse,
+                decided=d.decided,
+            )
+        )
+    by_id_a = {s.question_id: s for s in a}
+    by_id_b = {s.question_id: s for s in b}
+    return ComparisonOut(
+        first=first,
+        second=second,
+        metrics=metrics,
+        questions=[
+            QuestionDiff(
+                question_id=q.id,
+                question=q.question,
+                type=q.type,
+                language=q.language,
+                answer=q.answer,
+                first=_outcome(by_id_a[q.id]),
+                second=_outcome(by_id_b[q.id]),
+            )
+            for q in dataset.questions
+            if q.id in by_id_a and q.id in by_id_b
+        ],
+    )
 
 
 @router.get("/experiments/{experiment_id}")
