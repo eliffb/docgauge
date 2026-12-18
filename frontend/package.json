@@ -1,6 +1,6 @@
 {
   "name": "docgauge-frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "types": "openapi-typescript openapi.json -o src/lib/api-types.ts",
     "generate": "uv run --directory ../backend python -m app.cli export-openapi ../frontend/openapi.json && npm run types",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

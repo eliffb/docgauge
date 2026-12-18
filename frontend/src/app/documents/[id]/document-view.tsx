@@ -11,7 +11,7 @@ import { button, input } from "@/components/styles";
 import { api, ApiError, isActive } from "@/lib/api";
 
 // pdf.js needs a browser, so it is not rendered on the server.
-const PdfPage = dynamic(() => import("./pdf-page"), { ssr: false });
+const PdfPage = dynamic(() => import("@/components/pdf-page"), { ssr: false });
 
 const METHODS = {
   native: "Text from the PDF",

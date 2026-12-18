@@ -62,10 +62,13 @@ async function forward(request: Request, context: RouteContext<"/api/v1/[...path
   } catch {
     return problem(502, "api_unreachable", "The server cannot be reached. Try again.");
   }
-  return new Response(response.body, {
-    status: response.status,
-    headers: copyHeaders(response.headers, RESPONSE_HEADERS),
-  });
+  const responseHeaders = copyHeaders(response.headers, RESPONSE_HEADERS);
+  if (responseHeaders.get("content-type")?.startsWith("text/event-stream")) {
+    // A compressing server or proxy would hold the events back until it has a block full.
+    responseHeaders.set("Cache-Control", "no-cache, no-transform");
+    responseHeaders.set("X-Accel-Buffering", "no");
+  }
+  return new Response(response.body, { status: response.status, headers: responseHeaders });
 }
 
 export { forward as DELETE, forward as GET, forward as POST };

@@ -86,6 +86,7 @@ jobs:
       # The types must match the API schema, and a backend test checks the schema itself.
       - run: npm run types && git diff --exit-code src/lib/api-types.ts
       - run: npm run lint
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build
 

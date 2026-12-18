@@ -51,3 +51,13 @@ must measure the same pipeline that the chat uses.
 - An answer that streams lines starting with `[S1]` shows them a moment later than other lines.
 - A server that dies in the middle of an answer leaves the question without an answer. The
   conversation shows that as a question without a reply.
+
+## Update: the screen shows the answer whole
+
+Tried in the browser, the streamed text looked unfinished: the answer grew word by word, its
+`[S1]` markers could not be clicked yet, and the sources and their checks arrived only at the
+end. A sentence read before its quote is checked also looks more certain than it is. The web
+app therefore no longer shows the text while it comes. It uses the events to show the steps
+(searching, reading N parts, writing and checking), keeps "Stop" working, and shows the answer
+together with its checked sources when `done` arrives. The API is unchanged: another client
+can still show the tokens.

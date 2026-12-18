@@ -11,6 +11,7 @@
   --on-accent: light-dark(#ffffff, #0b1a30);
   --danger: light-dark(#b3261e, #f2a39d);
   --success: light-dark(#1a6b3c, #86d3a3);
+  --warning: light-dark(#8a5300, #f0c674);
 }
 
 @theme inline {
@@ -23,6 +24,7 @@
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   /* System fonts: nothing to download, and Turkish letters are always there. */
   --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -84,4 +86,10 @@ body {
     background: var(--subtle);
     font-weight: 600;
   }
+}
+
+/* A quote in a PDF page. The text layer is transparent over the image, so only the color shows. */
+.react-pdf__Page__textContent mark {
+  background-color: rgb(250 204 21 / 0.45);
+  color: transparent;
 }

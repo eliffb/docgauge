@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   ["/documents", "Documents"],
   ["/search", "Search"],
+  ["/chat", "Chat"],
 ] as const;
 
 export function Nav() {
