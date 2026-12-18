@@ -161,3 +161,20 @@ by question with a 95% paired bootstrap interval:
 python -m app.cli dataset score ../datasets/mini ../experiments/results/<report>.json
 python -m app.cli dataset compare ../datasets/mini <first>.json <second>.json
 ```
+
+## Experiments
+
+An experiment file names a dataset and several settings, measured on the same questions:
+[experiments/configs/prompts.yaml](../experiments/configs/prompts.yaml).
+
+```bash
+python -m app.cli dataset experiment ../experiments/configs/prompts.yaml --owner you@example.com
+```
+
+Each setting writes one line per answer to `experiments/runs/<experiment>/<setting>.jsonl` and
+its configuration (dataset hash, prompt hash, Ollama model digest, commits) to `.meta.json`.
+Run the same command again after a stop: answered questions are skipped, and a setting only
+continues with the same configuration. Errors are saved, counted as wrong and shown as their own
+column; after three in a row the run stops, and `--retry-errors` asks them again. `summary.md`
+gets every setting with 95% intervals; `dataset compare` takes two `.jsonl` files.
+

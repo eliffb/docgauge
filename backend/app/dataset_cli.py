@@ -342,6 +342,66 @@ def _answers_table(dataset: Dataset) -> str:
     return f"answers-{dataset.name}-v{dataset.version}.md"
 
 
+def _model_setup(model: str, prompt: str, *, pages: bool, rerank: bool) -> tuple[Any, Any, Any]:
+    """The model's configuration, its provider and the prompt, after checking they can run."""
+    import asyncio
+
+    from app.modules.answering.prompts import CURRENT, load_prompt
+    from app.modules.answering.service import PAGES_PROMPT
+    from app.modules.providers.llm.config import MissingApiKeyError, build_provider
+
+    settings = get_settings()
+    config = next((c for c in settings.llm_models if c.id == model), None)
+    if config is None:
+        _stop(f"No model {model!r}. Set DOCGAUGE_LLM_MODELS, see .env.example.")
+    try:
+        provider = build_provider(config)
+        chosen_prompt = load_prompt(prompt or (PAGES_PROMPT if pages else CURRENT))
+    except (MissingApiKeyError, FileNotFoundError) as exc:
+        _stop(str(exc))
+    if not asyncio.run(provider.health_check()):
+        _stop(f"{config.label} does not answer. Is the model server running and the model there?")
+    if pages and not config.vision:
+        _stop(f'{config.label} cannot read images; set "vision": true only if it can.')
+    if rerank and not settings.reranker_model:
+        _stop("No reranker is set up; use --no-rerank.")
+    return config, provider, chosen_prompt
+
+
+def _answer_service(
+    session: Session,
+    config: Any,
+    provider: Any,
+    prompt: Any,
+    *,
+    sources: int,
+    rerank: bool,
+    pages: bool,
+) -> Any:
+    from app.db.repositories.documents import DocumentRepository
+    from app.modules.answering.pages import PageImages
+    from app.modules.answering.service import AnswerService
+
+    settings = get_settings()
+    client = InferenceClient(url=settings.inference_url)
+    repository = DocumentRepository(session)
+    return AnswerService(
+        retrieval=RetrievalService(
+            session=session,
+            embedder=InferenceEmbedder(client, model=settings.embedding_model),
+            reranker=(InferenceReranker(client, model=settings.reranker_model) if rerank else None),
+            config_hash=config_hash(),
+        ),
+        documents=repository,
+        provider=provider,
+        model=config,
+        prompt=prompt,
+        pages=PageImages(storage=get_storage(), documents=repository) if pages else None,
+        sources=sources,
+        rerank=rerank,
+    )
+
+
 @datasets.command("answer")
 def dataset_answer(
     directory: DatasetDir,
@@ -369,32 +429,12 @@ def dataset_answer(
     git_sha: Annotated[str, typer.Option(envvar="GIT_SHA", help="Commit of the code.")] = "",
 ) -> None:
     """Answer every question with one model and prompt, and measure search and answers apart."""
-    import asyncio
-
-    from app.db.repositories.documents import DocumentRepository
-    from app.modules.answering.pages import PageImages
-    from app.modules.answering.prompts import CURRENT, load_prompt
-    from app.modules.answering.service import PAGES_PROMPT, AnswerService
     from app.modules.evaluation import answers
-    from app.modules.providers.llm.config import MissingApiKeyError, build_provider
 
     dataset, cache = _open_dataset(directory)
     _download_all(dataset, cache)
     settings = get_settings()
-    config = next((c for c in settings.llm_models if c.id == model), None)
-    if config is None:
-        _stop(f"No model {model!r}. Set DOCGAUGE_LLM_MODELS, see .env.example.")
-    try:
-        provider = build_provider(config)
-        chosen_prompt = load_prompt(prompt or (PAGES_PROMPT if pages else CURRENT))
-    except (MissingApiKeyError, FileNotFoundError) as exc:
-        _stop(str(exc))
-    if not asyncio.run(provider.health_check()):
-        _stop(f"{config.label} does not answer. Is the model server running and the model there?")
-    if pages and not config.vision:
-        _stop(f'{config.label} cannot read images; set "vision": true only if it can.')
-    if rerank and not settings.reranker_model:
-        _stop("No reranker is set up; use --no-rerank.")
+    config, provider, chosen_prompt = _model_setup(model, prompt, pages=pages, rerank=rerank)
     out = out or _results_folder(directory)
     run_settings = answers.Settings(
         model_id=config.id,
@@ -407,24 +447,8 @@ def dataset_answer(
 
     with get_session_factory()() as session:
         workspace_id, documents = _prepare(session, dataset, cache, owner, timeout_minutes)
-        client = InferenceClient(url=settings.inference_url)
-        repository = DocumentRepository(session)
-        service = AnswerService(
-            retrieval=RetrievalService(
-                session=session,
-                embedder=InferenceEmbedder(client, model=settings.embedding_model),
-                reranker=(
-                    InferenceReranker(client, model=settings.reranker_model) if rerank else None
-                ),
-                config_hash=config_hash(),
-            ),
-            documents=repository,
-            provider=provider,
-            model=config,
-            prompt=chosen_prompt,
-            pages=PageImages(storage=get_storage(), documents=repository) if pages else None,
-            sources=sources,
-            rerank=rerank,
+        service = _answer_service(
+            session, config, provider, chosen_prompt, sources=sources, rerank=rerank, pages=pages
         )
 
         def progress(number: int, total: int, result: answers.AnswerResult) -> None:
@@ -519,7 +543,12 @@ def _header_with_report() -> str:
 
 
 ReportFile = Annotated[
-    Path, typer.Argument(exists=True, dir_okay=False, help="A .json report of dataset answer.")
+    Path,
+    typer.Argument(
+        exists=True,
+        dir_okay=False,
+        help="A .json report of dataset answer, or a .jsonl run of dataset experiment.",
+    ),
 ]
 
 
@@ -527,7 +556,12 @@ def _scored(path: Path, dataset: Dataset) -> list[Any]:
     from app.modules.evaluation.reports import ReportError, score_report
 
     try:
-        return score_report(json.loads(path.read_text(encoding="utf-8")), dataset)
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".jsonl":  # a run of an experiment: one answer per line
+            report: Any = {"questions": [json.loads(line) for line in text.splitlines() if line]}
+        else:
+            report = json.loads(text)
+        return score_report(report, dataset)
     except (ValueError, KeyError, ReportError) as exc:
         _stop(f"{path.name} cannot be scored: {exc}")
 
@@ -579,3 +613,145 @@ def dataset_compare(directory: DatasetDir, first: ReportFile, second: ReportFile
             f"  difference {d.mean * 100:+.0f} points ({d.low * 100:+.0f} to {d.high * 100:+.0f})"
             f", better on {d.better}, worse on {d.worse} of {d.questions}: {verdict}"
         )
+
+
+def _model_digest(config: Any) -> str | None:
+    """Ollama's digest of the model files: the same name can point to other weights later."""
+    if config.provider != "openai_compatible" or not config.base_url:
+        return None
+    root = config.base_url.rstrip("/").removesuffix("/v1")
+    try:
+        models = httpx2.get(f"{root}/api/tags", timeout=10).json().get("models", [])
+    except (httpx2.HTTPError, ValueError):
+        return None  # not Ollama
+    names = {config.model, f"{config.model}:latest"}
+    return next((m.get("digest") for m in models if m.get("name") in names), None)
+
+
+STOP_AFTER_ERRORS = 3  # in a row: the model server is down, the rest would fail too
+
+
+@datasets.command("experiment")
+def dataset_experiment(
+    file: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, dir_okay=False, help="For example ../experiments/configs/prompts.yaml"
+        ),
+    ],
+    owner: Annotated[
+        str, typer.Option(help="Email of the account that gets the evaluation workspace.")
+    ],
+    retry_errors: Annotated[
+        bool, typer.Option(help="Ask again the questions that ended in an error.")
+    ] = False,
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Folder for the runs. Default: experiments/runs of the repository."),
+    ] = None,
+    timeout_minutes: Annotated[int, typer.Option(min=1)] = 60,
+    git_sha: Annotated[str, typer.Option(envvar="GIT_SHA", help="Commit of the code.")] = "",
+) -> None:
+    """Run every setting of an experiment file; a stopped experiment continues where it was."""
+    import asyncio
+
+    from app.modules.evaluation import answers
+    from app.modules.evaluation.experiment import (
+        ExperimentError,
+        RunStore,
+        error_record,
+        load_experiment,
+        summary,
+        summary_row,
+    )
+
+    try:
+        experiment = load_experiment(file)
+    except ExperimentError as exc:
+        _stop(f"The experiment is not valid: {exc}")
+    dataset, cache = _open_dataset(experiment.dataset)
+    _download_all(dataset, cache)
+    questions = dataset.questions[: experiment.limit] if experiment.limit else dataset.questions
+    folder = (out or _results_folder(experiment.dataset).parent / "runs") / experiment.name
+    settings = get_settings()
+    dataset_meta = {
+        "name": dataset.name,
+        "version": dataset.version,
+        "questions_sha256": hashlib.sha256(
+            (experiment.dataset / QUESTIONS_FILE).read_bytes()
+        ).hexdigest(),
+    }
+    rows = []
+    with get_session_factory()() as session:
+        workspace_id, documents = _prepare(session, dataset, cache, owner, timeout_minutes)
+        scorer = answers.Scorer(documents)
+        for setting in experiment.runs:
+            config, provider, prompt = _model_setup(
+                setting.model, setting.prompt, pages=setting.pages, rerank=setting.rerank
+            )
+            key = setting.key(prompt.version)
+            store = RunStore(folder, key)
+            meta = {
+                "dataset": dataset_meta,
+                "settings": setting.model_dump(),
+                "model": {
+                    "model": config.model,
+                    "digest": _model_digest(config),
+                    "context_tokens": config.context_tokens,
+                },
+                "prompt_sha256": prompt.sha256,
+                "config_hash": config_hash(),
+                "embedding_model": settings.embedding_model,
+                "reranker_model": settings.reranker_model if setting.rerank else None,
+            }
+            try:
+                store.start(meta, git_sha or None)
+            except ExperimentError as exc:
+                _stop(str(exc))
+            if retry_errors and (dropped := store.drop_errors()):
+                typer.echo(f"{key}: {dropped} errors are asked again")
+            service = _answer_service(
+                session,
+                config,
+                provider,
+                prompt,
+                sources=setting.sources,
+                rerank=setting.rerank,
+                pages=setting.pages,
+            )
+            done = store.done()
+            todo = [question for question in questions if question.id not in done]
+            typer.echo(f"{key}: {len(questions) - len(todo)} done, {len(todo)} to go")
+            errors_in_a_row = 0
+            for number, question in enumerate(todo, start=1):
+                started = time.perf_counter()
+                try:
+                    result = asyncio.run(
+                        answers.answer_question(
+                            service, workspace_id, question, documents, setting.repair
+                        )
+                    )
+                    record = answers.record(result, scorer)
+                    errors_in_a_row = 0
+                except Exception as exc:  # every failure is a result, see experiment.py
+                    session.rollback()
+                    record = error_record(
+                        question.id, question.type, exc, time.perf_counter() - started
+                    )
+                    errors_in_a_row += 1
+                store.add(record)
+                state = record["error"] or ("answered" if record["found"] else "not found")
+                typer.echo(f"  {number}/{len(todo)} {question.id}: {state}, {record['seconds']} s")
+                if errors_in_a_row == STOP_AFTER_ERRORS:
+                    _stop(
+                        f"{STOP_AFTER_ERRORS} errors in a row. Fix the cause and setting the same "
+                        "command with --retry-errors to continue."
+                    )
+            wanted = {question.id for question in questions}
+            records = [r for r in store.records() if r["id"] in wanted]
+            rows.append(summary_row(key, records, dataset, len(questions)))
+    text = summary(experiment, rows, dataset)
+    (folder / "summary.md").write_text(text, encoding="utf-8", newline="\n")
+    typer.echo("")
+    typer.echo(text)
+    typer.echo(f"Written to {folder}")

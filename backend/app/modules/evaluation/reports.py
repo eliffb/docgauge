@@ -28,6 +28,7 @@ class Scored:
     abstained: bool | None  # None: answerable
     missing_keys: list[str]
     text: str
+    error: bool = False  # counted as wrong everywhere, also on unanswerable questions
 
 
 def score_report(report: Mapping[str, Any], dataset: Dataset) -> list[Scored]:
@@ -44,6 +45,21 @@ def score_report(report: Mapping[str, Any], dataset: Dataset) -> list[Scored]:
         found = bool(saved["found"])
         text = saved.get("text") or ""
         correct, missing = check_answer(question, found, text)
+        if saved.get("error"):
+            scored.append(
+                Scored(
+                    question_id=question.id,
+                    answerable=answerable,
+                    correct=False if correct is not None else None,
+                    grounded=False if answerable else None,
+                    supported=False if correct is not None else None,
+                    abstained=None if answerable else False,
+                    missing_keys=missing,
+                    text="",
+                    error=True,
+                )
+            )
+            continue
         scored.append(
             Scored(
                 question_id=question.id,

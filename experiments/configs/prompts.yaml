@@ -1,0 +1,12 @@
+# Which answer prompt is better? ADR 17 found answer-v1 more often correct and answer-v2 more
+# often grounded. Run: python -m app.cli dataset experiment ../experiments/configs/prompts.yaml --owner you@example.com
+name: prompts
+description: answer-v1 and answer-v2 with Llama 3 8B on the same questions.
+dataset: ../../datasets/mini  # relative to this file
+runs:
+  - model: llama3-8b  # an id from DOCGAUGE_LLM_MODELS
+    prompt: answer-v1
+    rerank: false
+  - model: llama3-8b
+    prompt: answer-v2
+    rerank: false

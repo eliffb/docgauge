@@ -121,17 +121,27 @@ def run(
     questions = dataset.questions[:limit] if limit else dataset.questions
     results = []
     for number, question in enumerate(questions, start=1):
-        started = time.perf_counter()
-        sources = service.find_sources(
-            workspace_id=workspace_id,
-            question=question.question,
-            document_ids=list(documents.values()),
-        )
-        answer = asyncio.run(service.generate(question.question, sources, repair=repair))
-        result = AnswerResult(question, answer, time.perf_counter() - started)
+        result = asyncio.run(answer_question(service, workspace_id, question, documents, repair))
         results.append(result)
         on_question(number, len(questions), result)
     return results
+
+
+async def answer_question(
+    service: AnswerService,
+    workspace_id: UUID,
+    question: Question,
+    documents: Mapping[str, UUID],
+    repair: bool,
+) -> AnswerResult:
+    started = time.perf_counter()
+    sources = service.find_sources(
+        workspace_id=workspace_id,
+        question=question.question,
+        document_ids=list(documents.values()),
+    )
+    answer = await service.generate(question.question, sources, repair=repair)
+    return AnswerResult(question, answer, time.perf_counter() - started)
 
 
 @dataclass(frozen=True)
@@ -295,39 +305,40 @@ def as_json(results: Sequence[AnswerResult], scorer: Scorer) -> dict[str, Any]:
     """Every answer as the model wrote it, to read why a setting won or lost."""
     return {
         "summary": summarize(results, scorer).__dict__,
-        "questions": [
+        "questions": [record(result, scorer) for result in results],
+    }
+
+
+def record(result: AnswerResult, scorer: Scorer) -> dict[str, Any]:
+    """One answer as the model wrote it, with its scores: a line of a report."""
+    generation = result.answer.generation
+    return {
+        "id": result.question.id,
+        "type": result.question.type,
+        "expected": result.question.answer,
+        "found": result.answer.found,
+        "text": result.answer.text,
+        "output": generation.content if generation else None,
+        "served_model": generation.served_model if generation else None,
+        "error": None,
+        "retrieved": scorer.retrieved(result) if result.answerable else None,
+        "grounded": scorer.grounded(result) if result.answerable else None,
+        "correct": result.correct,
+        "missing_keys": result.missing_keys,
+        "repaired": result.answer.repaired,
+        "sources": [f"{s.filename} p. {s.pages}" for s in result.answer.sources],
+        "citations": [
             {
-                "id": result.question.id,
-                "type": result.question.type,
-                "expected": result.question.answer,
-                "found": result.answer.found,
-                "text": result.answer.text,
-                "output": result.answer.generation.content if result.answer.generation else None,
-                "retrieved": scorer.retrieved(result) if result.answerable else None,
-                "grounded": scorer.grounded(result) if result.answerable else None,
-                "correct": result.correct,
-                "missing_keys": result.missing_keys,
-                "repaired": result.answer.repaired,
-                "sources": [f"{s.filename} p. {s.pages}" for s in result.answer.sources],
-                "citations": [
-                    {
-                        "label": citation.label,
-                        "quote": citation.quote,
-                        "problem": citation.problem,
-                        "weak": citation.weak,
-                        "found_in": citation.found_in,
-                        "page": citation.page,
-                    }
-                    for citation in result.answer.citations
-                ],
-                "seconds": round(result.seconds, 2),
-                "input_tokens": (
-                    result.answer.generation.input_tokens if result.answer.generation else None
-                ),
-                "output_tokens": (
-                    result.answer.generation.output_tokens if result.answer.generation else None
-                ),
+                "label": citation.label,
+                "quote": citation.quote,
+                "problem": citation.problem,
+                "weak": citation.weak,
+                "found_in": citation.found_in,
+                "page": citation.page,
             }
-            for result in results
+            for citation in result.answer.citations
         ],
+        "seconds": round(result.seconds, 2),
+        "input_tokens": generation.input_tokens if generation else None,
+        "output_tokens": generation.output_tokens if generation else None,
     }
