@@ -552,7 +552,8 @@ Ayrıntı Bölüm 10'da.
 - [x] **Gün 32, Kontrol koşulları:** closed-book ve oracle; hata retrieval'da mı modelde mi
   - **Karar ([ADR 19](adr/0019-control-conditions.md)):** run'ın `context` alanı `retrieval`, `oracle` (kanıt sayfaları, bütün hâliyle) veya `closed_book` (kaynaksız, `closed-book-v1` prompt'u); `dataset attribute` her yanlışı arama (sayfa bulunamadı / bulundu ama model şaştı) ya da model olarak ayırıyor.
   - **Sonuç:** Llama 3 8B, mini v2. Oracle ile Grounded %44'ten %78'e, Supported %31'den %69'a çıktı (ikisi de kesin); Correct %78'den %88'e (kesin değil). Arama yüzünden yanlış olan 6 cevabın 5'inde doğru sayfa kaynaklar arasındaydı (gürültü), 1'inde yoktu; 1 cevap modelin hatası. Closed-book'ta Correct %12: sorular ezberi değil okumayı ölçüyor. Sıradaki adım: daha az ya da daha iyi sıralanmış kaynak (reranker).
-- [ ] **Gün 33, LLM judge:** açık uçlu cevaplar için judge, 50 elle etiketli cevapla kalibrasyon (Cohen's kappa)
+- [x] **Gün 33, LLM judge:** açık uçlu cevaplar için judge, 50 elle etiketli cevapla kalibrasyon (Cohen's kappa)
+  - **Karar ([ADR 20](adr/0020-llm-judge.md)):** `judge-v1` referans cevapla karşılaştırır (`correct`/`partial`/`incorrect`); `dataset labels` 50 cevaplık etiket dosyası çıkarır, `dataset calibrate` kappa'yı aralığıyla verir. Kappa aralığının tamamı 0,6'nın üstünde değilse judge ana metrik olmaz. Ölçüm için 50 cevabın elle etiketlenmesi gerekiyor: [etiket dosyası](../experiments/labels/mini-v2-llama3.jsonl).
 - [ ] **Gün 34, Veri seti:** 15-20 belge, 150 soru, `dev`/`test` ayrımı, elle doğrulama
 - [ ] **Gün 35, Deneyler ekranı:** koşular, karşılaştırma, soru bazında fark
 - [ ] **Gün 36, Deneyler:** E1-E5 ve sonuç raporu

@@ -77,3 +77,53 @@ def paired(
         better=sum(d > 0 for d in differences),
         worse=sum(d < 0 for d in differences),
     )
+
+
+@dataclass(frozen=True)
+class Agreement:
+    """How far two raters (a person and a judge) agree on the same items."""
+
+    items: int
+    observed: float  # share of items with the same label
+    kappa: float  # Cohen's kappa: agreement beyond what chance alone would give
+    low: float  # 95% bootstrap interval of kappa
+    high: float
+
+
+def kappa(first: Sequence[str], second: Sequence[str]) -> float:
+    """Cohen's kappa: (observed - expected) / (1 - expected), where expected is the agreement
+    of two raters who keep their label shares but choose at random. 1 is full agreement, 0 is
+    chance, below 0 worse than chance."""
+    if len(first) != len(second) or not first:
+        raise ValueError("both raters must label the same items")
+    n = len(first)
+    observed = sum(a == b for a, b in zip(first, second, strict=True)) / n
+    labels = set(first) | set(second)
+    expected = sum((first.count(label) / n) * (second.count(label) / n) for label in labels)
+    if expected == 1:  # both gave one and the same label to everything
+        return 1.0
+    return (observed - expected) / (1 - expected)
+
+
+def agreement(
+    first: Sequence[str],
+    second: Sequence[str],
+    *,
+    confidence: float = 0.95,
+    resamples: int = 2_000,
+    seed: int = 0,
+) -> Agreement:
+    pairs = list(zip(first, second, strict=True))
+    rng = random.Random(seed)  # noqa: S311 - a fixed seed, not a secret
+    values = []
+    for _ in range(resamples):
+        drawn = rng.choices(pairs, k=len(pairs))
+        values.append(kappa([a for a, _ in drawn], [b for _, b in drawn]))
+    low, high = _percentiles(values, confidence)
+    return Agreement(
+        items=len(pairs),
+        observed=sum(a == b for a, b in pairs) / len(pairs),
+        kappa=kappa(first, second),
+        low=low,
+        high=high,
+    )

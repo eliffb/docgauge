@@ -657,6 +657,225 @@ def dataset_attribute(
             typer.echo(f"      right with the search and by heart: {', '.join(right_by_heart)}")
 
 
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        return [json.loads(line) for line in lines if line.strip()]
+    except (OSError, ValueError) as exc:
+        _stop(f"{path.name}: {exc}")
+
+
+@datasets.command("judge")
+def dataset_judge(
+    directory: DatasetDir,
+    answers_file: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, dir_okay=False, help="A run (.jsonl) or a sheet from dataset labels."
+        ),
+    ],
+    model: Annotated[str, typer.Option(help="Id from DOCGAUGE_LLM_MODELS; best another family.")],
+    prompt: Annotated[str, typer.Option(help="Prompt version of the judge.")] = "judge-v1",
+) -> None:
+    """Let a model grade each answer against the reference answer. Continues where it stopped."""
+    import asyncio
+
+    from app.modules.evaluation.answers import check_answer
+    from app.modules.evaluation.experiment import ExperimentError, RunStore, model_digest
+    from app.modules.evaluation.judge import judge, judged_record
+    from app.modules.evaluation.stats import agreement
+
+    dataset, _ = _open_dataset(directory)
+    questions = {question.id: question for question in dataset.questions}
+    config, provider, chosen = _model_setup(model, prompt, pages=False, rerank=False)
+    records = [r for r in _read_jsonl(answers_file) if r.get("question_id", r["id"]) in questions]
+    records = [r for r in records if questions[r.get("question_id", r["id"])].answer is not None]
+    served = {r.get("served_model") for r in records} - {None}
+    if config.model in served:
+        typer.echo(f"Warning: {config.model} grades its own answers; it may favour them.")
+    store = RunStore(answers_file.parent, f"{answers_file.stem}.judge-{config.id}")
+    try:
+        store.start(
+            {
+                "dataset": {"name": dataset.name, "version": dataset.version},
+                "settings": {"judge": config.id, "answers": answers_file.name},
+                "model": {"model": config.model, "digest": model_digest(config)},
+                "prompt_sha256": chosen.sha256,
+            },
+            None,
+        )
+    except ExperimentError as exc:
+        _stop(str(exc))
+    store.drop_errors()  # answers without a verdict are asked again
+    done = store.done()
+    todo = [r for r in records if r["id"] not in done]
+    typer.echo(f"{len(records) - len(todo)} judged, {len(todo)} to go")
+    for number, record in enumerate(todo, start=1):
+        question = questions[record.get("question_id", record["id"])]
+        started = time.perf_counter()
+        try:
+            judgement = asyncio.run(
+                judge(
+                    provider,
+                    config,
+                    chosen,
+                    question,
+                    found=bool(record.get("found")) and not record.get("error"),
+                    text=record.get("text") or "",
+                )
+            )
+            line = judged_record(
+                record, judgement, seconds=time.perf_counter() - started, error=None
+            )
+        except Exception as exc:  # JudgeError and model errors: kept, asked again later
+            line = judged_record(
+                record, None, seconds=time.perf_counter() - started, error=f"{exc}"
+            )
+        store.add(line)
+        typer.echo(f"  {number}/{len(todo)} {record['id']}: {line['verdict'] or line['error']}")
+
+    judged = [j for j in store.records() if j["verdict"]]
+    failed = len(store.records()) - len(judged)
+    typer.echo("")
+    if failed:
+        typer.echo(f"{failed} answers have no verdict; run the command again to ask once more.")
+    counts = Counter(j["verdict"] for j in judged)
+    typer.echo(
+        "judge: " + ", ".join(f"{v} {counts[v]}" for v in ("correct", "partial", "incorrect"))
+    )
+    by_id = {r["id"]: r for r in records}
+    pairs = []
+    for line in judged:
+        answer = by_id.get(line["id"])
+        if answer is None:
+            continue
+        question = questions[line["question_id"]]
+        key_right, _ = check_answer(
+            question,
+            bool(answer.get("found")) and not answer.get("error"),
+            answer.get("text") or "",
+        )
+        if key_right is not None:
+            pairs.append(
+                (
+                    "right" if key_right else "wrong",
+                    "right" if line["verdict"] == "correct" else "wrong",
+                )
+            )
+    if pairs:
+        result = agreement([a for a, _ in pairs], [b for _, b in pairs])
+        typer.echo(
+            f"judge and answer keys agree on {result.observed * 100:.0f}% of {result.items} "
+            f"answers, kappa {result.kappa:.2f} ({result.low:.2f} to {result.high:.2f})"
+        )
+        both = Counter(pairs)
+        typer.echo(
+            f"  keys right, judge not: {both[('right', 'wrong')]}; "
+            f"keys wrong, judge right: {both[('wrong', 'right')]}"
+        )
+    typer.echo(f"Written to {store.answers}")
+
+
+@datasets.command("labels")
+def dataset_labels(
+    directory: DatasetDir,
+    runs: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False, help="Run files.")],
+    out: Annotated[Path, typer.Option(help="The sheet to write, for example labels.jsonl.")],
+    count: Annotated[int, typer.Option(min=1)] = 50,
+    seed: Annotated[int, typer.Option(help="The same seed draws the same answers.")] = 0,
+) -> None:
+    """Draw answers for a person to grade, the ground truth that the judge is measured against.
+
+    Each line gets an empty "human" field: write correct, partial or incorrect into it, by the
+    same rules as the judge (prompts/judge-v1.txt), without looking at the judge's verdicts.
+    """
+    import random
+
+    if out.exists():
+        _stop(f"{out} exists. Labels are work: choose another name instead of overwriting it.")
+    dataset, _ = _open_dataset(directory)
+    questions = {question.id: question for question in dataset.questions}
+    pool = []
+    for run_file in runs:
+        for record in _read_jsonl(run_file):
+            question = questions.get(record["id"])
+            if question is None or question.answer is None or record.get("error"):
+                continue
+            pool.append((run_file.stem, record, question))
+    if len(pool) < count:
+        _stop(f"Only {len(pool)} answers to draw from; give more runs or a smaller --count.")
+    rng = random.Random(seed)  # noqa: S311 - a fixed seed, so that the sheet can be drawn again
+    drawn = rng.sample(pool, count)
+    with out.open("w", encoding="utf-8", newline="\n") as file:
+        for run_name, record, question in drawn:
+            line = {
+                "id": f"{run_name}/{question.id}",
+                "question_id": question.id,
+                "question": question.question,
+                "reference": question.answer,
+                "found": record["found"],
+                "text": record.get("text") or "",
+                "human": "",
+            }
+            file.write(json.dumps(line, ensure_ascii=False) + "\n")
+    typer.echo(f'{count} answers written to {out}. Fill in every "human" field.')
+
+
+@datasets.command("calibrate")
+def dataset_calibrate(
+    sheet: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Labelled sheet.")],
+    judged: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="dataset judge of the same sheet.")
+    ],
+) -> None:
+    """How far the judge agrees with the person: Cohen's kappa, and where they differ."""
+    from app.modules.evaluation.judge import VERDICTS
+    from app.modules.evaluation.stats import agreement
+
+    labels = {line["id"]: line for line in _read_jsonl(sheet)}
+    missing = [i for i, line in labels.items() if line.get("human") not in VERDICTS]
+    if missing:
+        _stop(
+            f"{len(missing)} lines have no human label (correct, partial or incorrect): "
+            + ", ".join(missing[:5])
+        )
+    verdicts = {line["id"]: line["verdict"] for line in _read_jsonl(judged) if line["verdict"]}
+    common = [i for i in labels if i in verdicts]
+    if len(common) < len(labels):
+        typer.echo(f"Warning: the judge has no verdict for {len(labels) - len(common)} lines.")
+    if not common:
+        _stop("The two files have no line in common.")
+    human = [labels[i]["human"] for i in common]
+    machine = [verdicts[i] for i in common]
+    three = agreement(human, machine)
+    binary = agreement(
+        ["right" if v == "correct" else "wrong" for v in human],
+        ["right" if v == "correct" else "wrong" for v in machine],
+    )
+    typer.echo(f"{three.items} answers labelled by both")
+    for name, result in [("three verdicts", three), ("right or not", binary)]:
+        typer.echo(
+            f"{name:<15} agree on {result.observed * 100:.0f}%, "
+            f"kappa {result.kappa:.2f} ({result.low:.2f} to {result.high:.2f})"
+        )
+    typer.echo("\nperson \\ judge  " + "  ".join(f"{v:>9}" for v in VERDICTS))
+    pairs = Counter(zip(human, machine, strict=True))
+    for row in VERDICTS:
+        typer.echo(f"{row:<15} " + "  ".join(f"{pairs[(row, col)]:>9}" for col in VERDICTS))
+    differ = [i for i in common if labels[i]["human"] != verdicts[i]]
+    if differ:
+        typer.echo("\ndiffer: " + ", ".join(differ))
+    # Landis and Koch: above 0.6 is substantial agreement. Below it the judge is not the main
+    # metric (IMPLEMENTATION_PLAN, validity rule 1).
+    usable = binary.low > 0.6 if three.items >= 30 else False
+    typer.echo(
+        "\nThe judge can be a main metric: the whole interval of kappa is above 0.6."
+        if usable
+        else "\nThe judge is not a main metric: kappa is not surely above 0.6 "
+        "(or fewer than 30 answers)."
+    )
+
+
 STOP_AFTER_ERRORS = 3  # in a row: the model server is down, the rest would fail too
 
 

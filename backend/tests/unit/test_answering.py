@@ -41,6 +41,7 @@ PUBLISHED = {
     "answer-v2": "9c295fd5b7e1f49d534d59e4664299161a0f01f33a54059a77de0cf90e90601c",
     "answer-pages-v1": "66cafc773f9c778e8a72878a6cf1e79235ac211abb4a2f12fa06d51bc49311ab",
     "closed-book-v1": "37e85d1b69bc4ebd728625079bdb043dcf59a44526fe1733054814e91d19a3c9",
+    "judge-v1": "cd902089556595fe0a57491b82b831e44c8b31c7e3c2754a7fe890d9e6fd7c4d",
 }
 
 
